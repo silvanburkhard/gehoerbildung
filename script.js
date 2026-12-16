@@ -125,7 +125,7 @@ async function audio() {
     out = ctx.createDynamicsCompressor(); out.connect(ctx.destination);
     out.threshold.value = -10; out.knee.value = 8; out.ratio.value = 4;   // nur Spitzen abfangen, Anschlag bleibt natürlich
     const amp = [0,1,.55,.32,.2,.1,.06,.03];
-    loading = loadPiano();
+    loading = patient(loadPiano());
     wave = ctx.createPeriodicWave(new Float32Array(amp.length), new Float32Array(amp));
   }
   if (ctx.state !== 'running') await ctx.resume();
@@ -140,7 +140,9 @@ function fetchPiano(id) {
     document.head.append(s); });
 }
 /* Schlägt das Laden fehl, bleibt der bisherige Klang (am Anfang der künstliche). Liefert, ob das gewählte Klavier spielt. */
+let pending = 0;         // wie viele Klaviere gerade laden
 async function loadPiano(id = cfg.piano) {
+  pending++;
   try {
     await fetchPiano(id);
     const p = await Promise.all(Object.entries(KLAVIERE[id]).map(async ([m, b64]) =>
@@ -148,7 +150,10 @@ async function loadPiano(id = cfg.piano) {
     if (id === cfg.piano) piano = p;   // inzwischen anders gewählt? Dann verwerfen.
     return true;
   } catch { return false; }
+  finally { pending--; }
 }
+/* Höchstens 8 Sekunden warten, danach geht es mit dem bisherigen Klang los. Das Klavier übernimmt, sobald es geladen ist. */
+const patient = p => Promise.race([p, new Promise(ok => setTimeout(ok, 8000))]);
 fetchPiano(cfg.piano).catch(() => {});   // schon laden, bevor jemand auf Starten tippt
 const hz = m => 440 * 2 ** ((m-69)/12);
 function hush() {
@@ -283,7 +288,7 @@ function loop(on, wait=0) {
   loopTimer = setTimeout(tick, wait);
 }
 
-function reset() { run++; clearInterval(timer); loop(false); if (ctx) hush(); S.phase = 'idle'; S.q = null; S.picked = null; render(); }
+function reset() { run++; clearInterval(timer); loop(false); clearTimeout(backTimer); backTimer = 0; if (ctx) hush(); S.phase = 'idle'; S.q = null; S.picked = null; render(); }
 
 async function start(self) {
   const me = ++run; S.err = ''; S.self = !!self;
@@ -299,7 +304,7 @@ async function start(self) {
     }
     if (me !== run) return;
   }
-  if (ctx && !piano) loading = loadPiano();      // beim letzten Mal fehlgeschlagen: nochmals versuchen
+  if (ctx && !piano && !pending) loading = patient(loadPiano());      // beim letzten Mal fehlgeschlagen: nochmals versuchen
   await audio();
   if (me !== run) return;
   if (isSing() && !self) micWire();
@@ -307,7 +312,7 @@ async function start(self) {
 }
 
 function next() {
-  run++; clearInterval(timer); loop(false);
+  run++; clearInterval(timer); loop(false); clearTimeout(backTimer); backTimer = 0;
   if (cfg.mode === 'learn') return show(DATA[cfg.cat].items[0]);
   if (S.q) S.color = (S.color + 1 + Math.floor(Math.random()*(COLORS-1))) % COLORS;   // nächstes Plakat, andere Farbe
   const item = pickItem(S.q?.item.id), top = item.semis.at(-1);
@@ -351,6 +356,7 @@ async function hear(kind) {
     loop(false); hush(); loopKind = kind; if (!stop) loop(true); return render();
   }
   if (cfg.mode === 'sing' && S.phase === 'sing') { q.heard = true; if (S.self) render(); }
+  if (backTimer) { clearTimeout(backTimer); backTimer = 0; drawItem(q.item, q); }      // mitten in «erst deine, dann die richtige»: gleich zur Lösung
   playAs(S.phase === 'done' ? S.view : q.item, q, kind);
 }
 
@@ -397,11 +403,11 @@ function finish(ok) {
   render();
 }
 
-let backTimer;
+let backTimer = 0;       // läuft, solange nach einer falschen Antwort noch diese gezeigt wird
 function answer(id) {
   const q = S.q, chosen = find(cfg.cat, id);
   if (S.phase === 'learn') return show(chosen);
-  clearTimeout(backTimer);
+  clearTimeout(backTimer); backTimer = 0;
   if (S.phase === 'done') return audio().then(() => { playItem(chosen, q); drawItem(chosen, q); });
   S.picked = id;
   const right = id === q.item.id, sangAll = S.self || cfg.mode !== 'echo' || q.tones.every(t => t === 'ok');
@@ -411,7 +417,7 @@ function answer(id) {
     const me = run, ms = playItem(chosen, q);           // erst deine Antwort, dann die richtige
     playItem(q.item, q, ms/1000 + .35, true);
     drawItem(chosen, q);
-    backTimer = setTimeout(() => { if (me === run && S.phase === 'done') drawItem(q.item, q); }, ms + 350);
+    backTimer = setTimeout(() => { backTimer = 0; if (me === run && S.phase === 'done') drawItem(q.item, q); }, ms + 350);
   });
 }
 
@@ -582,7 +588,7 @@ function render() {
 function welcome() {
   if ($('voices').childElementCount) return;
   let id = '';
-  const go = btn('Weiter', () => { cfg.voice = id; save(); if (ctx) hush(); render(); }, true); go.disabled = true;
+  const go = btn('Weiter', () => { run++; cfg.voice = id; save(); if (ctx) hush(); render(); }, true); go.disabled = true;
   $('voices').replaceChildren(...voiceRows('', v => { id = v; go.disabled = false; }));
   $('voiceGo').replaceChildren(go);
 }
@@ -602,10 +608,9 @@ function check(type, name, label, note, on, fn) {
   const l = document.createElement('label'), s = document.createElement('span'), e = document.createElement('em'), i = document.createElement('input');
   s.append(...glyphs(label)); e.append(...glyphs(note)); i.type = type; i.name = name; i.checked = on; i.onchange = () => fn(i); l.append(s, e, i); return l;
 }
-function group(title, rows, note) {
+function group(title, rows) {
   const f = document.createElement('section'), h = document.createElement('h3'), d = document.createElement('div');
   h.textContent = title; d.className = 'list'; d.setAttribute('role','group'); d.setAttribute('aria-label', title); d.append(...rows); f.append(h, d);
-  if (note) { const p = document.createElement('p'); p.className = 'note'; p.textContent = note; f.append(p); }
   return f;
 }
 const toggle = (list, id, on, min) => { const n = on ? [...list, id] : list.filter(x => x !== id); return n.length < min ? null : n; };
@@ -621,7 +626,8 @@ async function choosePiano(id) {
   const note = t => { if (cfg.piano === id) $('pianoNote').textContent = t; };
   note('Wird geladen …');
   await audio();
-  const ok = await (loading = loadPiano(id));
+  const p = loadPiano(id); loading = patient(p);
+  const ok = await p;
   note(ok ? '' : 'Laden fehlgeschlagen. Es klingt das bisherige Klavier.');
   if (ok && cfg.piano === id && $('sheet').open && !loopTimer) play([[60,64,67]], {len:2.2});   // läuft der Klang schon, wechselt er beim nächsten Anschlag
 }
@@ -657,7 +663,7 @@ function openSheet() {
     + 'Yamaha C3: <a href="https://github.com/sfzinstruments/BengtNilsson.HeadroomPiano">Headroom Piano</a> von Bengt Nilsson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. '
     + 'Yamaha C5: <a href="https://archive.org/details/SalamanderGrandPianoV3">Salamander Grand Piano</a> von Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.';
   B.append(c);
-  $('sheet').showModal(); $('sheetBody').scrollTop = 0;
+  $('sheet').showModal();
 }
 new ResizeObserver(([e]) => $('poster').style.setProperty('--ph', e.contentRect.height + 'px')).observe($('poster'));   // für die Schriftgrösse
 $('gear').onclick = openSheet;

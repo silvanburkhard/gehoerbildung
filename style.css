@@ -50,7 +50,7 @@ header{display:flex;align-items:center;gap:.5rem;min-height:2.75rem}
 #controls{display:flex;flex-direction:column;gap:.625rem}
 #poster{flex:1;min-height:17rem;container-type:inline-size;border-radius:.375rem;background:var(--a);color:var(--b);padding:1rem;display:flex;flex-direction:column;overflow:hidden}
 #poster.other{background:var(--b);color:var(--a)}
-#big{font-size:min(6.5rem,calc(172cqw / var(--len,6)),calc(var(--ph,300px)*.36 / var(--lines,1)));overflow-wrap:break-word;padding-bottom:.15em}
+#big{font-size:min(6.5rem,13vh,calc(172cqw / var(--len,6)),calc(var(--ph,300px)*.36 / var(--lines,1)));overflow-wrap:break-word;padding-bottom:.15em}
 /* Gezeichnete Vorzeichen, siehe glyphs() */
 .acc{white-space:nowrap} .acc svg{display:inline-block;height:.82em;width:auto;margin:0 .05em 0 .07em;vertical-align:-.04em;fill:currentColor}
 .acc+.acc svg{margin-left:-.02em}
@@ -128,7 +128,7 @@ dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0 auto;pad
 
 /* Breite Bildschirme: Plakate nebeneinander, bei der Aufgabe Plakat links und Bedienung rechts */
 @media (min-width:56rem),(min-width:40rem) and (orientation:landscape){
-  #app{gap:1rem;padding:clamp(.75rem,2.2vh,1.75rem) clamp(1rem,2.5vw,3rem)}
+  #app{gap:1rem;padding:max(clamp(.75rem,2.2vh,1.75rem),env(safe-area-inset-top)) max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-right)) max(clamp(.75rem,2.2vh,1.75rem),env(safe-area-inset-bottom)) max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-left))}
   #logo{font-size:clamp(2.25rem,5vh,3.25rem)} #score{font-size:1.5rem}
   #home{gap:1rem} #cats{gap:.5rem} #cats button{flex:none;padding:0 1.5rem;font-size:1.0625rem}
   #cards{flex-direction:row;gap:1rem}
@@ -153,8 +153,8 @@ dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0 auto;pad
   #welcome{display:grid;grid-template-columns:1fr minmax(20rem,32rem);align-content:center;column-gap:4vw}
   #welcome h1{grid-row:1/4;font-size:min(15vw,34vh);margin:0;padding:0;align-self:center}
 
-  .bar{padding:clamp(.75rem,2.2vh,1.75rem) clamp(1rem,2.5vw,3rem)}
-  .body{columns:20rem;column-gap:4rem;padding:0 clamp(1rem,2.5vw,3rem) 2rem} .body section{break-inside:avoid;padding-bottom:1.75rem} .body h3{margin-top:0}
+  .bar{padding:max(clamp(.75rem,2.2vh,1.75rem),env(safe-area-inset-top)) max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-right)) clamp(.75rem,2.2vh,1.75rem) max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-left))}
+  .body{columns:20rem;column-gap:4rem;padding:0 max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-right)) calc(1rem + max(1rem,env(safe-area-inset-bottom))) max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-left))} .body section{break-inside:avoid;padding-bottom:1.75rem} .body h3{margin-top:0}
   #reset{margin:0 0 1rem}
 }
 /* Viel Platz in beide Richtungen: auch Scheiben und Knöpfe wachsen mit */

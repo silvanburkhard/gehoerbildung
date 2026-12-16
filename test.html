@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <title>Test</title>
 <link rel="stylesheet" href="style.css">
-<!-- Im Browser öffnen: prüft Notennamen und Tonhöhen-Erkennung. Ändert keinen Fortschritt. -->
+<!-- Im Browser öffnen: prüft Notennamen, Tonhöhen-Erkennung und die Bewertung beim Singen. Ändert keinen Fortschritt. -->
 <pre id="out" style="padding:1rem;white-space:pre-wrap"></pre>
 <div hidden id="page"></div>
 <script>
@@ -10,7 +10,9 @@
   addEventListener('error', e => { report.textContent = 'Fehler: ' + e.message; });
   // script.js braucht die Elemente aus index.html; hier genügen leere Platzhalter
   const ids = ['welcome','voices','voiceGo','logo','exit','score','phones','gear','home','cats','cards','error','task','poster','verdict','big','sub','tip','tones','live','art','voice','more','cap','pair','answers','close','sheetBody'];
-  document.getElementById('page').innerHTML = ids.map(i => `<div id="${i}"></div>`).join('') + '<dialog id="sheet"></dialog>';
+  // Scheiben und Ring gehören ins Plakat
+  document.getElementById('page').innerHTML = ids.map(i => `<div id="${i}"></div>`).join('') + '<i class="ring"></i><dialog id="sheet"></dialog>';
+  document.getElementById('art').innerHTML = '<i class="disc"></i>'.repeat(4);
 </script>
 <script src="script.js"></script>
 <script>
@@ -47,5 +49,22 @@
     same(`Tonhöhe ${m} bei ${rate} Hz`, off < .2 ? 'erkannt' : `daneben (${f})`, 'erkannt');
   }
   same('Stille', String(detectPitch(new Float32Array(2048), 48000)), 'null');
+  // Singen: ein künstliches Mikrofon liefert C-Dur, jeweils um so viele Halbtöne verschoben. Bewertet wird wie beim Nachsingen.
+  function sing(shifts) {
+    Object.assign(cfg, {cat:'tri', mode:'echo', voice:'tenor', ding:false, phones:false});
+    const item = find('tri','dur0'), q = {item, dir:'sim', start:60, targets:[60,64,67], tones:['','',''], step:0, shift:null, heard:false, held:0, lastHit:0, hist:[]};
+    Object.assign(S, {q, phase:'sing', self:false}); ctx = {sampleRate:48000}; mic.buf = new Float32Array(2048);
+    mic.an = {getFloatTimeDomainData:b => { const f = hz(q.targets[q.step] + shifts[q.step]); b.forEach((_, i) => { b[i] = .3*Math.sin(2*Math.PI*f*i/48000); }); }};
+    for (let k = 0, now = performance.now() + 1000; k < 100 && S.phase === 'sing'; k++) listen(now += 40, 40);
+    S.phase = 'idle'; mic.an = null;
+    return q.tones.map(x => x || 'offen').join(' ');
+  }
+  same('richtig gesungen', sing([0,0,0]), 'ok ok ok');
+  same('alles eine Oktave tiefer', sing([-12,-12,-12]), 'ok ok ok');
+  same('alles eine Oktave höher', sing([12,12,12]), 'ok ok ok');
+  same('leicht verstimmt', sing([.3,-.3,.3]), 'ok ok ok');
+  same('ein Halbton daneben', sing([1,0,0]), 'offen offen offen');
+  same('zweiter Ton daneben', sing([0,-1,0]), 'ok offen offen');
+  same('Oktave mittendrin gewechselt', sing([0,-12,0]), 'ok offen offen');
   report.textContent = bad.length ? `${bad.length} von ${n} falsch\n\n${bad.join('\n')}` : `Alle ${n} Prüfungen bestanden`;
 </script>

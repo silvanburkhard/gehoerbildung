@@ -18,7 +18,7 @@ Die Knöpfe «Zusammen» und «Nacheinander» spielen die Töne gleichzeitig ode
 | `index.html` | Aufbau der Seite |
 | `style.css` | Gestaltung |
 | `script.js` | Übungen, Ton, Mikrofon, Einstellungen |
-| `test.html` | Prüft Notennamen und Tonhöhen-Erkennung, nach Änderungen an `script.js` im Browser öffnen |
+| `test.html` | Prüft Notennamen, Tonhöhen-Erkennung und die Bewertung beim Singen, nach Änderungen an `script.js` im Browser öffnen |
 | `klaviere/` | Vier Klaviere als Daten (nicht von Hand bearbeiten) |
 | `schriften/` | Archivo und Familjen Grotesk, lokal eingebunden |
 | `icon.svg`, `icon.png` | Symbol für Browser-Tab und Home-Bildschirm |
@@ -42,6 +42,10 @@ In den Einstellungen «Ohne Mikrofon» einschalten. Man beurteilt dann selbst, o
 Lokal mit Server, im Ordner ausführen und danach http://localhost:8000 öffnen:
 
     python3 -m http.server 8000
+
+## Hochladen
+
+Vor jedem Hochladen die Zahl hinter `?v=` in `index.html` erhöhen (zweimal). Sonst mischt der Browser bis zu 10 Minuten lang alte und neue Dateien.
 
 ## Schriften
 
