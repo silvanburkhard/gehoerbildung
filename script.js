@@ -589,12 +589,12 @@ function render() {
 /* Tutorial: drei Plakate zum Ausprobieren, dann ein Rundgang auf der echten Startseite. Kommt beim ersten Öffnen
    (solange keine Stimmlage gewählt ist) und über die Einstellungen. [Titel, Text, Farbe, gezeigte Stelle] */
 const TOUR = [
-  ['Hör zu', 'Hör dir die Töne an. Tippe dann an, was du hörst.', 0],
-  ['Zähl mit', 'Jede Linie ist ein Halbton. Hier sind es 4, also eine grosse Terz (g3).', 4],
-  ['Sing los', 'Bring den Punkt in den Ring, dann stimmt der Ton. Dafür braucht die App dein Mikrofon.', 1],
-  ['Thema', 'Hier wählst du, was du übst.', 0, '#cats'],
-  ['Übung', 'Tippe auf ein Plakat, dann geht es los. «Lernen» ist ein guter Anfang. Mit ✕ kommst du hierher zurück.', 1, '.card'],
-  ['Einstellungen', 'Hier findest du Stimmlage, Klavier, Kopfhörer und dieses Tutorial.', 4, '#gear']];
+  ['Hör zu', 'Hier sind zwei Töne versteckt. Hör sie dir an und rate, was es ist.', 0],
+  ['Zähl mit', 'Das ist eine grosse Terz, kurz g3. Zähl die Linien vom unteren zum oberen Ton: Es sind 4 Halbtöne.', 4],
+  ['Sing los', 'Der Punkt ist deine Stimme. Sing höher oder tiefer, bis er im Ring sitzt. Dein Browser fragt dich dafür nach dem Mikrofon.', 1],
+  ['Wähl aus', 'Was möchtest du üben? Ein Intervall hat zwei Töne, ein Dreiklang drei und ein Vierklang vier.', 0, '#cats'],
+  ['Fang an', 'Such dir eine Übung aus. Ist alles neu für dich? Dann starte mit «Lernen». Mit ✕ kommst du immer hierher zurück.', 1, '.card'],
+  ['Stell ein', 'Ist es dir zu hoch oder zu tief? Gefällt dir ein anderes Klavier besser? Das änderst du hier. Auch das Tutorial findest du hier wieder.', 4, '#gear']];
 const touring = () => S.phase === 'tour' && TOUR[S.tour][3];      // Rundgang auf der Startseite
 function tour(i) {
   run++; clearInterval(timer); loop(false); if (ctx) hush();
@@ -616,7 +616,7 @@ function drawTour() {
   $('more').replaceChildren(...tourButtons()); $('more').hidden = false;
   $('pair').replaceChildren(playBtn('sim'), playBtn('seq')); $('pair').hidden = step === 2;
   $('answers').hidden = step !== 0; $('answers').style.gridTemplateColumns = 'repeat(3,minmax(0,1fr))'; $('answers').style.setProperty('--rows', 1);
-  $('answers').replaceChildren(...['k3','g3','r5'].map(id => { const b = btn(id, () => tour(1)); b.className = 'ans'; return b; }));      // das nächste Plakat zeigt die Lösung
+  $('answers').replaceChildren(...['k3','g3','r5'].map(id => { const b = btn(id, () => tour(1)), n = document.createElement('small'); n.textContent = find('int', id).name; b.append(n); b.className = 'ans'; return b; }));      // das nächste Plakat zeigt die Lösung
   $('tones').hidden = $('cap').hidden = true;
 }
 /* Rahmen um die gezeigte Stelle, Erklärung darunter oder, wo kein Platz ist, daneben */
