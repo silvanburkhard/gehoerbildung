@@ -1,0 +1,41 @@
+# Gehörbildungs-Trainer
+
+Intervalle, Dreiklänge und Vierklänge üben:
+
+- **Erkennen:** hören und bestimmen
+- **Nachsingen:** hören, Ton für Ton nachsingen, bestimmen
+- **Frei singen:** ein Intervall ab einem Startton selbst singen (nur Intervalle)
+
+Beim ersten Öffnen wählt man seine Stimmlage (Sopran, Alt, Tenor oder Bass). Alle Aufgaben bleiben in diesem Umfang.
+
+Die Lösung zeigt den genauen Namen und die Töne, zum Beispiel C-Dur mit C, E und G (deutsche Schreibweise mit H und B). In den Einstellungen lässt sich das ausschalten.
+
+Die Knöpfe «Zusammen» und «Nacheinander» spielen die Töne gleichzeitig oder einzeln.
+
+| Datei | Inhalt |
+|---|---|
+| `index.html` | Aufbau der Seite |
+| `style.css` | Gestaltung |
+| `script.js` | Übungen, Ton, Mikrofon, Einstellungen |
+| `klaviere/` | Vier Klaviere als Daten (nicht von Hand bearbeiten) |
+| `icon.svg`, `icon.png` | Symbol für Browser-Tab und Home-Bildschirm |
+
+## Starten
+
+`index.html` im Browser öffnen. Auf dem Handy braucht das Mikrofon eine HTTPS-Adresse.
+
+Lokal mit Server, im Ordner ausführen und danach http://localhost:8000 öffnen:
+
+    python3 -m http.server 8000
+
+## Klavieraufnahmen
+
+Alle Aufnahmen sind gekürzt, gestimmt und in der Lautstärke angeglichen.
+
+| Datei in `klaviere/` | Quelle | Lizenz |
+|---|---|---|
+| `steinway.js`, `steinway-weich.js` | Steinway B, [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `yamaha-c3.js` | [Headroom Piano](https://github.com/sfzinstruments/BengtNilsson.HeadroomPiano) von Bengt Nilsson, SFZ-Fassung von kinwie | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `yamaha-c5.js` | [Salamander Grand Piano V3](https://archive.org/details/SalamanderGrandPianoV3) von Alexander Holm | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+
+Die Hinweise zu den beiden Yamaha-Flügeln müssen bei einer Veröffentlichung erhalten bleiben.

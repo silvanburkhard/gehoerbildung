@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F6F8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10161D" media="(prefers-color-scheme: dark)">
+<title>Gehörbildung</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <section id="welcome" hidden>
+    <h1>Welche Stimmlage hast du?</h1>
+    <p>Die Aufgaben passen sich dann deiner Stimme an.</p>
+    <div class="list" id="voices" role="radiogroup" aria-label="Stimmlage"></div>
+    <p>Unsicher? Tippe alle an. Du hörst je den tiefsten und den höchsten Ton. Nimm die Lage, in der du beide bequem singen kannst.</p>
+    <div class="row" id="voiceGo"></div>
+    <p>Du kannst das später in den Einstellungen ändern.</p>
+  </section>
+  <header>
+    <div class="seg" id="cats" role="group" aria-label="Thema"></div>
+    <button class="icon" id="gear" aria-label="Einstellungen">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h8m6 0h2M4 16h2m6 0h8"/><circle cx="15" cy="8" r="2.6"/><circle cx="9" cy="16" r="2.6"/></svg>
+    </button>
+    <div class="seg" id="modes" role="group" aria-label="Übung"></div>
+  </header>
+  <section id="stage">
+    <div id="read">
+      <div aria-live="polite"><p id="verdict"></p><h1 id="big"></h1><p id="sub"></p></div>
+      <ol id="steps"></ol>
+      <ol id="tones"></ol>
+      <p id="live"></p>
+      <p id="score"></p>
+    </div>
+    <div id="ladder" aria-hidden="true"></div>
+  </section>
+  <div class="list" id="option"></div>
+  <div class="row" id="more"></div>
+  <p id="cap"></p>
+  <div class="row" id="pair" role="group" aria-label="Abspielen"></div>
+  <div id="answers" role="group" aria-label="Antworten"></div>
+  <p id="hint"></p>
+</main>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <div class="bar"><h2 id="sheetTitle"></h2><button id="close">Fertig</button></div>
+  <div class="body" id="sheetBody"></div>
+</dialog>
+<script src="script.js"></script>
+</body>
+</html>
