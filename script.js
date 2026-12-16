@@ -30,15 +30,15 @@ const SONGS = {
   g2:[['Alle meine Entchen','Bruder Jakob','Stille Nacht'], ['Yesterday|Beatles','Mary Had a Little Lamb']],
   k3:[['Guten Abend, gut Nacht|Brahms','Greensleeves','Smoke on the Water|Deep Purple'], ['Hey Jude|Beatles','Morgenstimmung|Grieg']],
   g3:[['Oh When the Saints','Der Frühling|Vivaldi','Kumbaya'], ['Swing Low, Sweet Chariot','5. Sinfonie|Beethoven','Summertime|Gershwin']],
-  r4:[['Amazing Grace','O Tannenbaum','Hochzeitsmarsch|Wagner'], ['Eine kleine Nachtmusik|Mozart','Herbei, o ihr Gläubigen']],
-  TT:[['Maria|West Side Story','Die Simpsons|Titelmelodie'], ['Black Sabbath|Gitarre am Anfang']],
+  r4:[['Amazing Grace','O Tannenbaum','Treulich geführt|Wagner, Brautchor'], ['Eine kleine Nachtmusik|Mozart','Herbei, o ihr Gläubigen']],
+  TT:[['Maria|West Side Story','Die Simpsons|Titelmelodie'], ['Black Sabbath|zweiter Sprung der Gitarre']],
   r5:[['Morgen kommt der Weihnachtsmann','Star Wars|Titelmelodie','Can’t Help Falling in Love|Elvis Presley'], ['Familie Feuerstein|Titelmelodie','What Shall We Do with the Drunken Sailor']],
-  k6:[['Go Down, Moses','The Entertainer|nach dem Auftakt'], ['Love Story|Filmmusik','Chega de Saudade|Jobim']],
+  k6:[['Go Down, Moses|bei «When Israel»','The Entertainer|nach dem Auftakt'], ['Love Story|Filmmusik','Chega de Saudade|Jobim']],
   g6:[['My Bonnie','My Way|Frank Sinatra','Brindisi|La traviata'], ['Nobody Knows the Trouble I’ve Seen','Man in the Mirror|Refrain']],
   k7:[['Somewhere|West Side Story','The Winner Takes It All|Refrain','Star Trek|Titelmelodie'], ['Watermelon Man|Herbie Hancock']],
   g7:[['Take On Me|Refrain','Don’t Know Why|Norah Jones'], ['I Love You|Cole Porter']],
   r8:[['Over the Rainbow','The Christmas Song','Starman|Refrain'], ['Willow Weep for Me|Ann Ronell']],
-  dur0:['An der schönen blauen Donau|die ersten drei Töne aufwärts','Kumbaya|Anfang','Morning Has Broken|Anfang'],
+  dur0:['An der schönen blauen Donau|die Töne aufwärts am Anfang','Kumbaya|Anfang','Morning Has Broken|Anfang'],
   dur1:['The Star-Spangled Banner|bei «can you see»'],
   dur2:['Amazing Grace|die ersten drei Töne'],
   moll0:['What Shall We Do with the Drunken Sailor|die letzten drei Töne der ersten Zeile'],
@@ -687,6 +687,7 @@ function welcome() {
   const askVoice = () => {
     const go = btn('Weiter', askPiano, true); go.disabled = !id;
     step('Deine Stimme?', 'Stimmlage', 'Tippe eine Stimme an und sing die zwei Töne mit. Nimm die, bei der sich beide bequem anfühlen.', voiceRows(id, v => { id = v; go.disabled = false; }), go);
+    $('voices').querySelector(':checked')?.focus({preventScroll:true});
   };
   const askPiano = () => {
     step('Dein Klavier?', 'Klavier', 'Tippe ein Klavier an, um es zu hören. Stimme und Klavier kannst du später in den Einstellungen ändern.', pianoRows(),
@@ -812,7 +813,7 @@ function drawSongs(cat) {
     p.textContent = cat === 'int' ? `${item.name}, ${semi(item.semis[1])}` : tip(item);
     a.append(h, p, ...(cat === 'int' ? [songRow(item, 'up', s[0]), songRow(item, 'down', s[1])] : [songRow(item, 'sim', s)])); return a; }));
 }
-$('songsOpen').onclick = () => { drawSongs(cfg.cat); $('songs').showModal(); $('songs').scrollTop = 0; };
+$('songsOpen').onclick = () => { leave(); drawSongs(cfg.cat); $('songs').showModal(); $('songs').scrollTop = 0; };
 $('songsClose').onclick = () => $('songs').close();
 $('songs').onclose = () => { run++; if (ctx) hush(); };
 
