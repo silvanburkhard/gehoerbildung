@@ -1,4 +1,4 @@
-# Gehörbildungs-Trainer
+# Gehörbildung
 
 Intervalle, Dreiklänge und Vierklänge üben:
 
