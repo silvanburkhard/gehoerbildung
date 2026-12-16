@@ -114,6 +114,12 @@ header{display:flex;align-items:center;gap:.5rem;min-height:2.75rem}
 #welcome p{color:var(--muted)}
 
 dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0 auto;padding:0;border:0;background:var(--black);color:var(--white);overscroll-behavior:contain}
+/* Rundgang: alles ausser der gezeigten Stelle wird dunkel */
+#guide{height:100%;overflow:hidden;background:none} #guide::backdrop{background:none}
+#spot{position:absolute;border-radius:1.75rem;box-shadow:0 0 0 3px var(--white),0 0 0 200vmax rgb(0 0 0/.75);transition:all .3s ease-out}
+#hint{position:absolute;width:min(24rem,calc(100% - 2rem));border-radius:.375rem;background:var(--a);color:var(--b);padding:1rem}
+#hint h2{font-family:Plakat,Impact,sans-serif;font-weight:900;font-stretch:62%;line-height:1;font-size:2.75rem}
+#hint p{font-weight:700;margin:.5rem 0 1rem} #hint small{float:right;font-size:1rem;font-weight:700} #hint .btn{color:var(--white)} #hint .btn.primary{color:var(--black)}
 .bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;background:var(--black);padding:calc(.75rem + env(safe-area-inset-top)) 1rem .75rem}
 .bar h2{font-size:2.25rem}
 .body{padding:0 1rem calc(1.5rem + env(safe-area-inset-bottom))}

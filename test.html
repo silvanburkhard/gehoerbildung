@@ -9,9 +9,9 @@
   const report = document.getElementById('out');
   addEventListener('error', e => { report.textContent = 'Fehler: ' + e.message; });
   // script.js braucht die Elemente aus index.html; hier genügen leere Platzhalter
-  const ids = ['welcome','voices','voiceGo','logo','exit','score','phones','gear','home','cats','cards','error','task','poster','verdict','big','sub','tip','tones','live','art','voice','more','cap','pair','answers','close','sheetBody'];
+  const ids = ['welcome','voices','voiceGo','logo','exit','score','phones','gear','home','cats','cards','error','task','poster','verdict','big','sub','tip','tones','live','art','voice','more','cap','pair','answers','close','sheetBody','spot','hint'];
   // Scheiben und Ring gehören ins Plakat
-  document.getElementById('page').innerHTML = ids.map(i => `<div id="${i}"></div>`).join('') + '<i class="ring"></i><dialog id="sheet"></dialog>';
+  document.getElementById('page').innerHTML = ids.map(i => `<div id="${i}"></div>`).join('') + '<i class="ring"></i><dialog id="sheet"></dialog><dialog id="guide"></dialog>';
   document.getElementById('art').innerHTML = '<i class="disc"></i>'.repeat(4);
 </script>
 <script src="script.js"></script>

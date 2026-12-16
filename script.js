@@ -523,12 +523,12 @@ function render() {
   const ask = !cfg.voice && S.phase !== 'tour';                        // beim ersten Öffnen: zuerst die Stimmlage
   $('welcome').hidden = !ask; document.querySelectorAll('#app > :not(#welcome)').forEach(e => e.classList.toggle('off', ask));
   if (ask) return welcome();
-  const {phase, q} = S, mode = cfg.mode, home = phase === 'idle', done = phase === 'done', learn = phase === 'learn', focused = document.activeElement?.dataset?.id;
+  const {phase, q} = S, mode = cfg.mode, home = phase === 'idle' || touring(), done = phase === 'done', learn = phase === 'learn', focused = document.activeElement?.dataset?.id;
   $('home').hidden = $('logo').hidden = !home; $('task').hidden = $('exit').hidden = $('score').hidden = home;
   $('phones').hidden = !(mode === 'echo' && phase === 'sing'); $('phones').setAttribute('aria-pressed', cfg.phones);
-  $('home').inert = false; $('gear').hidden = phase === 'tour'; $('pair').hidden = false;
-  if (phase === 'tour') return drawTour();
-  if (home) { drawHome(); if (focused) document.querySelector(`#home [data-id="${focused}"]`)?.focus({preventScroll:true}); return; }
+  $('home').inert = false; $('gear').hidden = phase === 'tour' && !home; $('pair').hidden = false;
+  if (phase === 'tour' && !home) return drawTour();
+  if (home) { drawHome(); if (focused) document.querySelector(`#home [data-id="${focused}"]`)?.focus({preventScroll:true}); if (touring()) drawGuide(); return; }
 
   let big = '', sub = '', verdict = '', cap = '';
   if (phase === 'ask') big = DATA[cfg.cat].ask;
@@ -586,27 +586,53 @@ function render() {
     b.onclick = () => answer(i.id); return b; }) : []));
   if (focused) document.querySelector(`#task [data-id="${focused}"]`)?.focus({preventScroll:true});
 }
-/* Tutorial: drei Plakate zum Ausprobieren. Kommt beim ersten Öffnen (solange keine Stimmlage gewählt ist) und über die Einstellungen. */
+/* Tutorial: drei Plakate zum Ausprobieren, dann ein Rundgang auf der echten Startseite. Kommt beim ersten Öffnen
+   (solange keine Stimmlage gewählt ist) und über die Einstellungen. [Titel, Text, Farbe, gezeigte Stelle] */
 const TOUR = [
-  ['Hör zu', 'Welches Intervall, welcher Akkord? Hör die Töne zusammen oder nacheinander.', 0],
+  ['Hör zu', 'Hör dir die Töne an. Tippe dann an, was du hörst.', 0],
   ['Zähl mit', 'Jede Linie ist ein Halbton. Hier sind es 4, also eine grosse Terz (g3).', 4],
-  ['Sing los', 'Bring den Punkt in den Ring, dann stimmt der Ton. Dafür braucht die App dein Mikrofon.', 1]];
+  ['Sing los', 'Bring den Punkt in den Ring, dann stimmt der Ton. Dafür braucht die App dein Mikrofon.', 1],
+  ['Thema', 'Hier wählst du, was du übst.', 0, '#cats'],
+  ['Übung', 'Tippe auf ein Plakat, dann geht es los. «Lernen» ist ein guter Anfang. Mit ✕ kommst du hierher zurück.', 1, '.card'],
+  ['Einstellungen', 'Hier findest du Stimmlage, Klavier, Kopfhörer und dieses Tutorial.', 4, '#gear']];
+const touring = () => S.phase === 'tour' && TOUR[S.tour][3];      // Rundgang auf der Startseite
 function tour(i) {
   run++; clearInterval(timer); loop(false); if (ctx) hush();
   const item = find('int','g3');
-  Object.assign(S, {phase:'tour', tour:i, color:TOUR[i][2], q:{item, dir:'up', start:60, targets:[60,64], tones:[]}});
+  Object.assign(S, {phase:'tour', tour:i, err:'', color:TOUR[i][2], q:{item, dir:'up', start:60, targets:[60,64], tones:[]}});
   render();
 }
+function tourButtons() {
+  const last = S.tour === TOUR.length-1, end = () => $('guide').open ? $('guide').close() : leave();
+  return [...(last ? [] : [btn('Überspringen', end)]), btn(last && cfg.voice ? 'Fertig' : 'Weiter', last ? end : () => tour(S.tour+1), true)];
+}
 function drawTour() {
-  const [big, text] = TOUR[S.tour], last = S.tour === TOUR.length-1;
+  const [big, text] = TOUR[S.tour], step = S.tour;
   $('poster').className = `p${S.color}`;
-  if (S.tour === 0) drawHidden(2); else if (S.tour === 1) drawItem(S.q.item, S.q); else { drawTuner(); $('art').classList.add('demo'); }
+  if (step === 0) drawHidden(2); else if (step === 1) drawItem(S.q.item, S.q); else { drawTuner(); $('art').classList.add('demo'); }
   title(big); $('sub').textContent = text; $('verdict').textContent = $('tip').textContent = $('live').textContent = '';
-  $('score').textContent = `${S.tour+1}/${TOUR.length}`; $('score').setAttribute('aria-label', `Schritt ${S.tour+1} von ${TOUR.length}`);
-  $('voice').hidden = document.querySelector('.ring').hidden = !last; $('voice').className = ''; $('voice').style.bottom = '';
-  $('more').replaceChildren(...(last ? [] : [btn('Überspringen', leave)]), btn(last && cfg.voice ? 'Fertig' : 'Weiter', last ? leave : () => tour(S.tour+1), true));
-  $('pair').replaceChildren(playBtn('sim'), playBtn('seq')); $('pair').hidden = last;
-  $('more').hidden = false; $('tones').hidden = $('cap').hidden = $('answers').hidden = true;
+  $('score').textContent = `${step+1}/${TOUR.length}`; $('score').setAttribute('aria-label', `Schritt ${step+1} von ${TOUR.length}`);
+  $('voice').hidden = document.querySelector('.ring').hidden = step !== 2; $('voice').className = ''; $('voice').style.bottom = '';
+  $('more').replaceChildren(...tourButtons()); $('more').hidden = false;
+  $('pair').replaceChildren(playBtn('sim'), playBtn('seq')); $('pair').hidden = step === 2;
+  $('answers').hidden = step !== 0; $('answers').style.gridTemplateColumns = 'repeat(3,minmax(0,1fr))'; $('answers').style.setProperty('--rows', 1);
+  $('answers').replaceChildren(...['k3','g3','r5'].map(id => { const b = btn(id, () => tour(1)); b.className = 'ans'; return b; }));      // das nächste Plakat zeigt die Lösung
+  $('tones').hidden = $('cap').hidden = true;
+}
+/* Rahmen um die gezeigte Stelle, Erklärung darunter oder, wo kein Platz ist, daneben */
+function drawGuide() {
+  const [big, text, color, where] = TOUR[S.tour], hint = $('hint'), h = document.createElement('h2'), p = document.createElement('p'), row = document.createElement('div');
+  h.textContent = big; p.textContent = text; row.className = 'row'; row.append(...tourButtons());
+  const n = document.createElement('small'); n.textContent = `${S.tour+1}/${TOUR.length}`; n.setAttribute('aria-label', `Schritt ${S.tour+1} von ${TOUR.length}`);
+  hint.className = `p${color}`; hint.replaceChildren(n, h, p, row);
+  if (!$('guide').open) $('guide').showModal();
+  scrollTo(0, 0);
+  const r = document.querySelector(where).getBoundingClientRect(), gap = 6, box = {left:r.left-gap, top:r.top-gap, width:r.width+2*gap, height:r.height+2*gap};
+  for (const k in box) $('spot').style[k] = box[k] + 'px';
+  const W = innerWidth, H = innerHeight, w = hint.offsetWidth, tall = hint.offsetHeight, below = r.bottom + 2*gap + 8, fits = below + tall <= H - 8;
+  hint.style.left = Math.max(16, Math.min(W - w - 16, fits ? r.left : r.right + 2*gap + 8)) + 'px';
+  hint.style.top = Math.max(8, Math.min(H - tall - 8, fits ? below : r.top)) + 'px';
+  row.lastChild.focus({preventScroll:true});
 }
 function welcome() {
   if ($('voices').childElementCount) return;
@@ -694,13 +720,15 @@ $('gear').onclick = openSheet;
 $('close').onclick = () => $('sheet').close();
 $('exit').onclick = leave;
 $('phones').onclick = togglePhones;
+$('guide').onclose = leave;      // auch mit Esc
+addEventListener('resize', () => { if (touring()) drawGuide(); });
 $('sheet').onclose = () => { if (dirty) leave(); };
 /* Tastatur am Computer: Leertaste zusammen, N nacheinander, Enter weiter, Esc zurück. Wer mit Tab navigiert, bedient die Knöpfe wie gewohnt. */
 let tabbing = false;
 document.addEventListener('pointerdown', () => { tabbing = false; });
 document.addEventListener('keydown', e => {
   if (e.key === 'Tab') tabbing = true;
-  if (S.phase === 'idle' || $('sheet').open || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (S.phase === 'idle' || $('sheet').open || $('guide').open || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   if (tabbing && (e.key === ' ' || e.key === 'Enter')) return;
   const act = {' ':() => hear('sim'), n:() => hear('seq'), Enter:() => document.querySelector('#more .primary')?.click(), Escape:leave}[e.key.length === 1 ? e.key.toLowerCase() : e.key];
   if (!act) return;
