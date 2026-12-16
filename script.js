@@ -520,13 +520,14 @@ function wrong(q) {
   return d ? `✗ Falsch, ${S.picked} hat ${semi(Math.abs(d))} ${d > 0 ? 'mehr' : 'weniger'}` : '✗ Falsch';
 }
 function render() {
-  const ask = !cfg.voice;                        // beim ersten Öffnen: zuerst die Stimmlage
+  const ask = !cfg.voice && S.phase !== 'tour';                        // beim ersten Öffnen: zuerst die Stimmlage
   $('welcome').hidden = !ask; document.querySelectorAll('#app > :not(#welcome)').forEach(e => e.classList.toggle('off', ask));
   if (ask) return welcome();
   const {phase, q} = S, mode = cfg.mode, home = phase === 'idle', done = phase === 'done', learn = phase === 'learn', focused = document.activeElement?.dataset?.id;
   $('home').hidden = $('logo').hidden = !home; $('task').hidden = $('exit').hidden = $('score').hidden = home;
   $('phones').hidden = !(mode === 'echo' && phase === 'sing'); $('phones').setAttribute('aria-pressed', cfg.phones);
-  $('home').inert = false;
+  $('home').inert = false; $('gear').hidden = phase === 'tour'; $('pair').hidden = false;
+  if (phase === 'tour') return drawTour();
   if (home) { drawHome(); if (focused) document.querySelector(`#home [data-id="${focused}"]`)?.focus({preventScroll:true}); return; }
 
   let big = '', sub = '', verdict = '', cap = '';
@@ -584,6 +585,28 @@ function render() {
     b.setAttribute('aria-label', i.name + (mark === '✓ ' ? ', richtig' : mark ? ', deine Antwort' : ''));
     b.onclick = () => answer(i.id); return b; }) : []));
   if (focused) document.querySelector(`#task [data-id="${focused}"]`)?.focus({preventScroll:true});
+}
+/* Tutorial: drei Plakate zum Ausprobieren. Kommt beim ersten Öffnen (solange keine Stimmlage gewählt ist) und über die Einstellungen. */
+const TOUR = [
+  ['Hör zu', 'Welches Intervall, welcher Akkord? Hör die Töne zusammen oder nacheinander.', 0],
+  ['Zähl mit', 'Jede Linie ist ein Halbton. Hier sind es 4, also eine grosse Terz (g3).', 4],
+  ['Sing los', 'Bring den Punkt in den Ring, dann stimmt der Ton. Dafür braucht die App dein Mikrofon.', 1]];
+function tour(i) {
+  run++; clearInterval(timer); loop(false); if (ctx) hush();
+  const item = find('int','g3');
+  Object.assign(S, {phase:'tour', tour:i, color:TOUR[i][2], q:{item, dir:'up', start:60, targets:[60,64], tones:[]}});
+  render();
+}
+function drawTour() {
+  const [big, text] = TOUR[S.tour], last = S.tour === TOUR.length-1;
+  $('poster').className = `p${S.color}`;
+  if (S.tour === 0) drawHidden(2); else if (S.tour === 1) drawItem(S.q.item, S.q); else { drawTuner(); $('art').classList.add('demo'); }
+  title(big); $('sub').textContent = text; $('verdict').textContent = $('tip').textContent = $('live').textContent = '';
+  $('score').textContent = `${S.tour+1}/${TOUR.length}`; $('score').setAttribute('aria-label', `Schritt ${S.tour+1} von ${TOUR.length}`);
+  $('voice').hidden = document.querySelector('.ring').hidden = !last; $('voice').className = ''; $('voice').style.bottom = '';
+  $('more').replaceChildren(...(last ? [] : [btn('Überspringen', leave)]), btn(last && cfg.voice ? 'Fertig' : 'Weiter', last ? leave : () => tour(S.tour+1), true));
+  $('pair').replaceChildren(playBtn('sim'), playBtn('seq')); $('pair').hidden = last;
+  $('more').hidden = false; $('tones').hidden = $('cap').hidden = $('answers').hidden = true;
 }
 function welcome() {
   if ($('voices').childElementCount) return;
@@ -654,6 +677,7 @@ function openSheet() {
   B.append(group('Klavier', PIANOS.map(([id,l,n]) =>
     check('radio', 'piano', l, n, cfg.piano === id, () => choosePiano(id)))));
   const pn = document.createElement('p'); pn.className = 'note'; pn.id = 'pianoNote'; pn.setAttribute('role', 'status'); B.append(pn);
+  const t = btn('Tutorial ansehen', () => { dirty = false; $('sheet').close(); leave(); tour(0); }); t.id = 'again'; B.append(t);
   const r = btn('Fortschritt löschen', () => {
     if (!r.dataset.sure) { r.dataset.sure = 1; r.textContent = 'Wirklich löschen?'; return; }
     cfg.stats = {}; S.right = S.total = 0; save(); dirty = true; $('sheet').close(); });
@@ -684,4 +708,4 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && (mic.stream || loopTimer)) leave(); });
 
-render();
+if (cfg.voice) render(); else tour(0);

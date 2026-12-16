@@ -86,6 +86,9 @@ header{display:flex;align-items:center;gap:.5rem;min-height:2.75rem}
 #art[data-play] .disc{animation:pulse .5s 2 alternate ease-out}
 #art[data-play=seq] .disc{animation-delay:calc(var(--n)*.75s)}
 @keyframes pulse{to{transform:scale(1.14)}}
+/* Tutorial: der Punkt sucht den Ring und füllt ihn */
+#art.demo #voice{animation:find 3.2s infinite ease-in-out}
+@keyframes find{0%{bottom:88%;transform:none}35%{bottom:30%;transform:none}55%,65%{bottom:50%;transform:none}75%,92%{bottom:50%;transform:scale(1.62)}100%{bottom:88%;transform:none}}
 .ring{left:50%;top:50%;width:5rem;height:5rem;margin:-2.5rem;border:.375rem solid var(--b)}
 #voice{left:50%;bottom:50%;width:3rem;height:3rem;margin:0 -1.5rem -1.5rem;background:var(--b);transition:bottom .08s linear}
 #voice.hit{width:5rem;height:5rem;margin:0 -2.5rem -2.5rem}
@@ -123,7 +126,7 @@ dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0 auto;pad
 .note{color:var(--muted);font-size:.875rem;margin-top:.5rem}
 .note:empty{display:none}
 .note a{color:var(--white)}
-#reset{width:100%;margin:2rem 0 1rem;color:var(--bad)}
+#again,#reset{width:100%;margin:2rem 0 0} #reset{margin:.5rem 0 1rem;color:var(--bad)}
 @media (max-height:40rem){#app{gap:.5rem;padding-bottom:calc(.5rem + env(safe-area-inset-bottom))}#task,#controls{gap:.375rem}#poster{min-height:12.5rem;padding:.75rem}#art{--d:2.75rem;min-height:6.5rem;margin-top:.25rem}.disc{font-size:1rem}.ans{min-height:2.75rem}.btn{min-height:2.75rem}}
 
 /* Breite Bildschirme: Plakate nebeneinander, bei der Aufgabe Plakat links und Bedienung rechts */
@@ -150,12 +153,14 @@ dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0 auto;pad
   #task:has(#answers[hidden]) #controls{display:grid;grid-template-columns:1fr 1fr;gap:.5rem 1rem;align-items:end}
   #task:has(#answers[hidden]) #more{order:0;grid-area:2/1} #task:has(#answers[hidden]) #pair{grid-area:2/2} #task:has(#answers[hidden]) #cap{grid-area:1/2;margin:0}
 
+  #task:has(#answers[hidden]) #controls:has(#pair[hidden]) #more{grid-column:1/-1}
+
   #welcome{display:grid;grid-template-columns:1fr minmax(20rem,32rem);align-content:center;column-gap:4vw}
   #welcome h1{grid-row:1/4;font-size:min(15vw,34vh);margin:0;padding:0;align-self:center}
 
   .bar{padding:max(clamp(.75rem,2.2vh,1.75rem),env(safe-area-inset-top)) max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-right)) clamp(.75rem,2.2vh,1.75rem) max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-left))}
   .body{columns:20rem;column-gap:4rem;padding:0 max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-right)) calc(1rem + max(1rem,env(safe-area-inset-bottom))) max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-left))} .body section{break-inside:avoid;padding-bottom:1.75rem} .body h3{margin-top:0}
-  #reset{margin:0 0 1rem}
+  #again{margin:0}
 }
 /* Viel Platz in beide Richtungen: auch Scheiben und Knöpfe wachsen mit */
 @media (min-width:56rem) and (min-height:38rem){

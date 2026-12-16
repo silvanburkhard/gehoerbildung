@@ -7,7 +7,7 @@ Intervalle, Dreiklänge und Vierklänge üben:
 - **Nachsingen:** hören, Ton für Ton nachsingen, bestimmen
 - **Frei singen:** ein Intervall ab einem Startton selbst singen (nur Intervalle)
 
-Beim ersten Öffnen wählt man seine Stimmlage (Sopran, Alt, Tenor oder Bass). Alle Aufgaben bleiben in diesem Umfang.
+Beim ersten Öffnen erklärt ein kurzes Tutorial die App. In den Einstellungen lässt es sich nochmals ansehen. Danach wählt man seine Stimmlage (Sopran, Alt, Tenor oder Bass). Alle Aufgaben bleiben in diesem Umfang.
 
 Die Lösung zeigt den genauen Namen und die Töne, zum Beispiel C-Dur mit C, E und G (deutsch mit H und B, in den Einstellungen auch englisch mit B und B♭). In den Einstellungen lässt sich das ausschalten. Jede Linie auf dem Plakat ist ein Halbton. Dazu kommt eine Lernhilfe: ein Liedanfang oder der Aufbau des Akkords.
 
