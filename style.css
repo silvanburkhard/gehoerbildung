@@ -27,9 +27,9 @@ header{display:flex;align-items:center;gap:.5rem;min-height:2.75rem}
 
 /* Start: ein Plakat pro Übung */
 #home{flex:1;display:flex;flex-direction:column;gap:.75rem}
-#cats{display:flex;gap:.375rem}
-#cats button{flex:1 1 auto;min-height:2.75rem;padding:0 .5rem;border-radius:2rem;background:var(--grey);font-weight:700;font-size:.9375rem}
-#cats button[aria-pressed=true]{background:var(--white);color:var(--black)}
+.cats{display:flex;gap:.375rem}
+.cats button{flex:1 1 auto;min-height:2.75rem;padding:0 .5rem;border-radius:2rem;background:var(--grey);font-weight:700;font-size:.9375rem}
+.cats button[aria-pressed=true]{background:var(--white);color:var(--black)}
 #cards{flex:1;display:flex;flex-direction:column;gap:.75rem}
 .card{flex:1;position:relative;overflow:hidden;min-height:6.25rem;border-radius:.375rem;background:var(--a);color:var(--b);padding:1rem;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:left}
 .card b{font-size:clamp(3rem,min(19vw,8.5vh),5.25rem);position:relative}
@@ -99,7 +99,7 @@ header{display:flex;align-items:center;gap:.5rem;min-height:2.75rem}
 .btn.primary,#pair .btn.on{background:var(--white);color:var(--black)}
 .btn:disabled{opacity:.4;cursor:default}
 .btn:active,.ans:active,.card:active,.round:active{opacity:.75}
-@media (max-width:22rem){.btn{font-size:.9375rem;gap:.3rem}}
+@media (max-width:22rem){#logo{font-size:1.875rem} #songsOpen{padding:0 .75rem} .btn{font-size:.9375rem;gap:.3rem}}
 .btn kbd{display:none}
 #cap{color:var(--muted);font-size:.875rem;text-align:center;margin-bottom:-.25rem}
 #answers{display:grid;gap:.375rem}
@@ -119,13 +119,29 @@ dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0 auto;pad
 #spot{position:absolute;border-radius:1.75rem;box-shadow:0 0 0 3px var(--white),0 0 0 200vmax rgb(0 0 0/.75);transition:all .3s ease-out}
 #hint{position:absolute;width:min(24rem,calc(100% - 2rem));border-radius:.375rem;background:var(--a);color:var(--b);padding:1rem}
 #hint h2{font-family:Plakat,Impact,sans-serif;font-weight:900;font-stretch:62%;line-height:1;font-size:2.75rem}
-#hint p{font-weight:700;margin:.5rem 0 1rem} #hint small{float:right;font-size:1rem;font-weight:700} @media (max-height:24rem){#hint{padding:.75rem} #hint h2{font-size:1.75rem} #hint p{margin:.25rem 0 .5rem;line-height:1.2}}
+#hint p{font-weight:700;margin:.5rem 0 1rem} #hint small{float:right;font-size:1rem;font-weight:700} @media (max-height:24rem) and (max-width:39.9rem){#hint{width:min(30rem,100vw - 2rem)}} @media (max-height:24rem){#hint{padding:.75rem} #hint h2{font-size:1.75rem} #hint p{margin:.25rem 0 .5rem;line-height:1.2}}
 #hint .btn{color:var(--white)} #hint .btn.primary{color:var(--black)}
 /* Impressum und Datenschutz */
 #legal{max-width:42rem;margin:0 auto;padding:calc(1rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right)) calc(2rem + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left));line-height:1.5}
 #legal h1{font-family:Plakat,Impact,sans-serif;font-weight:900;font-stretch:62%;line-height:1;font-size:2.75rem;margin:2.25rem 0 .75rem} #legal h2{font-size:1.1875rem;margin:1.25rem 0 .25rem}
 #legal p,#legal ul{margin:0 0 .75rem} #legal ul{padding-left:1.25rem} #legal a:not(.btn){color:var(--white);overflow-wrap:anywhere} #legal .btn{display:inline-flex;color:var(--white);padding:0 1.25rem;text-decoration:none}
 #legal #wipe{color:var(--bad)}
+/* Lieder zum Merken: ein Plakat pro Klang, jede Zeile lässt sich anhören */
+#songsOpen{min-height:2.75rem;padding:0 1rem;border-radius:2rem;background:var(--grey);font-weight:700}
+#songsBody{padding:0 max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-right)) calc(1.5rem + env(safe-area-inset-bottom)) max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-left))}
+#songsBody .note{margin:.75rem 0 1rem}
+#songList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr));gap:.75rem}
+#songList article{border-radius:.375rem;background:var(--a);color:var(--b);padding:1rem 1rem .5rem}
+#songList h3{font-family:Plakat,Impact,sans-serif;font-weight:900;font-stretch:62%;line-height:.88;letter-spacing:-.01em;font-size:4rem}
+#songList h3 .acc svg{height:.56em;vertical-align:.24em}
+#songList h3 small{font-size:1.75rem;font-weight:inherit;letter-spacing:0}
+#songList p{font-weight:700;margin:.4rem 0 .5rem}
+#songList button{display:flex;gap:.75rem;width:100%;min-height:3rem;padding:.625rem 0;text-align:left;border-top:2px solid color-mix(in srgb,var(--b) 22%,transparent);user-select:text;-webkit-user-select:text}
+#songList button>span>span{display:block} #songList button>span>span+span{margin-top:.25rem}
+#songList small{font-size:.875rem;font-weight:500} #songList button>span{font-weight:700}
+#songList svg:not(.acc svg){flex:none;width:1.375rem;height:1.375rem;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+#songList button.on svg{animation:pulse .3s infinite alternate ease-in-out;transform-origin:center}
+#songList :focus-visible{outline-color:var(--b);outline-offset:2px}
 .bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;background:var(--black);padding:calc(.75rem + env(safe-area-inset-top)) 1rem .75rem}
 .bar h2{font-size:2.25rem}
 .body{padding:0 1rem calc(1.5rem + env(safe-area-inset-bottom))}
@@ -155,7 +171,7 @@ dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0 auto;pad
 @media (min-width:56rem),(min-width:40rem) and (orientation:landscape){
   #app{gap:1rem;padding:max(clamp(.75rem,2.2vh,1.75rem),env(safe-area-inset-top)) max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-right)) max(clamp(.75rem,2.2vh,1.75rem),env(safe-area-inset-bottom)) max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-left))}
   #logo{font-size:clamp(2.25rem,5vh,3.25rem)} #score{font-size:1.5rem}
-  #home{gap:1rem} #cats{gap:.5rem} #cats button{flex:none;padding:0 1.5rem;font-size:1.0625rem}
+  #home{gap:1rem} .cats{gap:.5rem} .cats button{flex:none;padding:0 1.5rem;font-size:1.0625rem}
   #cards{flex-direction:row;gap:1rem}
   .card{flex:1 1 0;min-width:0;container-type:inline-size;padding:clamp(.75rem,1.4vw,1.75rem)}
   .card b{font-size:min(22cqw,9rem)} .card span{font-size:clamp(1rem,1.3vw,1.5rem)}
@@ -196,7 +212,7 @@ dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0 auto;pad
 }
 @media (min-width:100rem) and (min-height:50rem){.card i,#home:has(#error:not(:empty)) .card i{--s:1.7}}
 @media (hover:hover) and (pointer:fine){
-  .btn:not(:disabled):not(.primary):not(.on):hover,.ans:not(.good):not(.bad):not([aria-pressed=true]):hover,.round:not([aria-pressed=true]):hover,#cats button:not([aria-pressed=true]):hover{background:#333}
+  .btn:not(:disabled):not(.primary):not(.on):hover,.ans:not(.good):not(.bad):not([aria-pressed=true]):hover,.round:not([aria-pressed=true]):hover,.cats button:not([aria-pressed=true]):hover{background:#333}
   .card i{transition:transform .25s ease-out} .card:hover i{transform:scale(1.08)}
 }
 @media (hover:hover) and (pointer:fine) and (min-width:88rem){.btn kbd{display:inline;font:inherit;font-size:.8em;font-weight:500;opacity:.6;margin-left:.25rem}}

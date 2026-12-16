@@ -23,18 +23,41 @@ const SHORT = Object.fromEntries(DATA.int.items.map(i => [i.semis[1], i.id]));
 const find = (cat, id) => DATA[cat].items.find(i => i.id === id);
 
 /* ---------- Lernhilfen ---------- */
-/* Liedanfänge: der erste Sprung der Melodie ist das Intervall. [aufwärts, abwärts], '' wo es keinen geläufigen gibt */
-const SONGS = {k2:['Der weisse Hai','Für Elise'], g2:['Alle meine Entchen','Yesterday'], k3:['Guten Abend, gut Nacht','Hey Jude'],
-  g3:['Oh When the Saints','Swing Low, Sweet Chariot'], r4:['Amazing Grace','Eine kleine Nachtmusik'], TT:['Maria (West Side Story)',''],
-  r5:['Morgen kommt der Weihnachtsmann','Familie Feuerstein'], k6:['Go Down, Moses','Love Story'], g6:['My Bonnie','Nobody Knows the Trouble I’ve Seen'],
-  k7:['Somewhere (West Side Story)',''], g7:['Take On Me (Refrain)',''], r8:['Over the Rainbow','']};
+/* Bekannte Stücke zu jedem Klang, das bekannteste zuerst: es ist auch der Merksatz beim Üben. «Titel|Stelle oder Komponist».
+   Intervalle: [aufwärts, abwärts], der erste Sprung der Melodie ist das Intervall. Akkorde: eine Liste. */
+const SONGS = {
+  k2:[['Der weisse Hai|Titelmelodie','White Christmas'], ['Für Elise|Beethoven','Joy to the World']],
+  g2:[['Alle meine Entchen','Bruder Jakob','Stille Nacht'], ['Yesterday|Beatles','Mary Had a Little Lamb']],
+  k3:[['Guten Abend, gut Nacht|Brahms','Greensleeves','Smoke on the Water|Deep Purple'], ['Hey Jude|Beatles','Morgenstimmung|Grieg']],
+  g3:[['Oh When the Saints','Der Frühling|Vivaldi','Kumbaya'], ['Swing Low, Sweet Chariot','5. Sinfonie|Beethoven','Summertime|Gershwin']],
+  r4:[['Amazing Grace','O Tannenbaum','Hochzeitsmarsch|Wagner'], ['Eine kleine Nachtmusik|Mozart','Herbei, o ihr Gläubigen']],
+  TT:[['Maria|West Side Story','Die Simpsons|Titelmelodie'], ['Black Sabbath|Gitarre am Anfang']],
+  r5:[['Morgen kommt der Weihnachtsmann','Star Wars|Titelmelodie','Can’t Help Falling in Love|Elvis Presley'], ['Familie Feuerstein|Titelmelodie','What Shall We Do with the Drunken Sailor']],
+  k6:[['Go Down, Moses','The Entertainer|nach dem Auftakt'], ['Love Story|Filmmusik','Chega de Saudade|Jobim']],
+  g6:[['My Bonnie','My Way|Frank Sinatra','Brindisi|La traviata'], ['Nobody Knows the Trouble I’ve Seen','Man in the Mirror|Refrain']],
+  k7:[['Somewhere|West Side Story','The Winner Takes It All|Refrain','Star Trek|Titelmelodie'], ['Watermelon Man|Herbie Hancock']],
+  g7:[['Take On Me|Refrain','Don’t Know Why|Norah Jones'], ['I Love You|Cole Porter']],
+  r8:[['Over the Rainbow','The Christmas Song','Starman|Refrain'], ['Willow Weep for Me|Ann Ronell']],
+  dur0:['An der schönen blauen Donau|die ersten drei Töne aufwärts','Kumbaya|Anfang','Morning Has Broken|Anfang'],
+  dur1:['The Star-Spangled Banner|bei «can you see»'],
+  dur2:['Amazing Grace|die ersten drei Töne'],
+  moll0:['What Shall We Do with the Drunken Sailor|die letzten drei Töne der ersten Zeile'],
+  moll1:['Für Elise|die drei Töne aufwärts nach dem Anfangsmotiv'],
+  moll2:['Mondscheinsonate|die ersten drei Töne'],
+  dim:['Don’t Look Back in Anger|Oasis, in der Begleitung','Space Oddity|David Bowie, in der Begleitung'],
+  aug:['Oh! Darling|Beatles, erster Akkord','Faust-Sinfonie|Liszt, Anfang'],
+  sus4:['Pinball Wizard|The Who, Gitarre am Anfang','Crazy Little Thing Called Love|Queen, Gitarre am Anfang'],
+  maj7:['Gymnopédie Nr. 1|Satie, die ersten zwei Akkorde','Colour My World|Chicago, erster Akkord'],
+  dom7:['Twist and Shout|Beatles, die Stimmen bauen ihn bei «Ah» auf','I Saw Her Standing There|Beatles, erster Akkord'],
+  m7:['Long Train Runnin’|Doobie Brothers, Gitarre am Anfang','Le Freak|Chic, Gitarre'],
+  m7b5:['Tristan und Isolde|Wagner, erster Akkord','Scherzo Nr. 1|Chopin, erster Akkord','Autumn Leaves|in der Begleitung']};
 const CHARACTER = {dur:'hell', moll:'dunkel', dim:'eng und gespannt', aug:'schwebend', sus4:'offen', maj7:'weich und hell', dom7:'gespannt, will weiter', m7:'weich und dunkel', m7b5:'dunkel und gespannt'};
 const semi = n => `${n} ${n === 1 ? 'Halbton' : 'Halbtöne'}`;
 const gaps = item => item.semis.slice(1).map((s, i) => s - item.semis[i]);      // Abstände von Ton zu Ton
 function tip(item, dir) {
-  if (item.id in SONGS) {
-    const [up, down] = SONGS[item.id], falling = dir === 'down' && down;
-    return `${falling ? 'Abwärts' : 'Aufwärts'} wie «${falling ? down : up}»`;
+  if (item.id in INTERVAL) {
+    const down = dir === 'down', [song, where] = SONGS[item.id][+down][0].split('|');
+    return `${down ? 'Abwärts' : 'Aufwärts'} wie «${song}»${where ? ` (${where})` : ''}`;
   }
   const g = gaps(item), root = ROOT[item.id], where = !root ? '' : root === item.semis.at(-1) ? ', Grundton oben' : ', Grundton in der Mitte';
   return `${g.join(' + ')} Halbtöne (${g.map(n => SHORT[n]).join(' + ')})${where}. Klingt ${CHARACTER[item.id] || CHARACTER[item.id.slice(0, -1)]}.`;
@@ -524,7 +547,7 @@ function render() {
   $('welcome').hidden = !ask; document.querySelectorAll('#app > :not(#welcome)').forEach(e => e.classList.toggle('off', ask));
   if (ask) return welcome();
   const {phase, q} = S, mode = cfg.mode, home = phase === 'idle' || touring(), done = phase === 'done', learn = phase === 'learn', focused = document.activeElement?.dataset?.id;
-  $('home').hidden = $('logo').hidden = !home; $('task').hidden = $('exit').hidden = $('score').hidden = home;
+  $('home').hidden = $('logo').hidden = $('songsOpen').hidden = !home; $('task').hidden = $('exit').hidden = $('score').hidden = home;
   $('phones').hidden = !(mode === 'echo' && phase === 'sing'); $('phones').setAttribute('aria-pressed', cfg.phones);
   $('home').inert = false; $('gear').hidden = phase === 'tour' && !home; $('pair').hidden = false;
   if (phase === 'tour' && !home) return drawTour();
@@ -586,38 +609,52 @@ function render() {
     b.onclick = () => answer(i.id); return b; }) : []));
   if (focused) document.querySelector(`#task [data-id="${focused}"]`)?.focus({preventScroll:true});
 }
-/* Tutorial: drei Plakate zum Ausprobieren, dann ein Rundgang auf der echten Startseite. Kommt beim ersten Öffnen
+/* Tutorial: vier Plakate zum Ausprobieren, dann ein Rundgang auf der echten Startseite. Kommt beim ersten Öffnen
    (solange keine Stimmlage gewählt ist) und über die Einstellungen. [Titel, Text, Farbe, gezeigte Stelle] */
 const TOUR = [
-  ['Hör zu', 'Hier sind zwei Töne versteckt. Hör sie dir an und rate, was es ist.', 0],
-  ['Zähl mit', 'Das ist eine grosse Terz, kurz g3. Zähl die Linien vom unteren zum oberen Ton: Es sind 4 Halbtöne.', 4],
-  ['Sing los', 'Der Punkt ist deine Stimme. Sing höher oder tiefer, bis er im Ring sitzt. Dein Browser fragt dich dafür nach dem Mikrofon.', 1],
-  ['Wähl aus', 'Was möchtest du üben? Ein Intervall hat zwei Töne, ein Dreiklang drei und ein Vierklang vier.', 0, '#cats'],
-  ['Fang an', 'Such dir eine Übung aus. Ist alles neu für dich? Dann starte mit «Lernen». Mit ✕ kommst du immer hierher zurück.', 1, '.card'],
-  ['Stell ein', 'Ist es dir zu hoch oder zu tief? Gefällt dir ein anderes Klavier besser? Das änderst du hier. Auch das Tutorial findest du hier wieder.', 4, '#gear']];
+  ['Hör zu', 'Zwei Töne bilden ein Intervall. Klingt es eng oder weit, hell oder dunkel? Rate, welches es ist.', 0],
+  ['Zähl mit', 'Das ist eine grosse Terz (g3), also 4 Halbtöne. Jede Linie ist einer. Merk sie dir mit einem Lied:', 4],
+  ['Bau auf', 'Zwei Terzen übereinander ergeben einen Dreiklang. Vergleiche Dur und Moll: Nur die Reihenfolge der Terzen ändert sich.', 5],
+  ['Sing los', 'Der Punkt zeigt, wie hoch du singst. Bring ihn in den Ring und halte den Ton kurz. Eine Oktave höher oder tiefer zählt auch. Dafür braucht die App dein Mikrofon.', 1],
+  ['Wähl aus', 'Intervalle haben zwei Töne, Dreiklänge drei und Vierklänge vier. Bei den Dreiklängen übst du auch Umkehrungen: Dort liegt der Grundton nicht unten.', 0, '#cats'],
+  ['Fang an', 'Vergleiche zuerst ähnliche Klänge bei «Lernen». Dann teste dich: Was du oft verwechselst, kommt häufiger. Mit ✕ kommst du zurück.', 1, '.card'],
+  ['Stell ein', 'Hier bestimmst du, welche Klänge vorkommen. Beginne mit wenigen und nimm dann schwierigere dazu. Auch Stimme, Klavier und das Tutorial findest du hier.', 4, '#gear']];
 const touring = () => S.phase === 'tour' && TOUR[S.tour][3];      // Rundgang auf der Startseite
-function tour(i) {
+/* pick: beim zweiten Plakat die geratene Antwort, beim dritten der gezeigte Dreiklang */
+function tour(i, pick) {
   run++; clearInterval(timer); loop(false); if (ctx) hush();
-  const item = find('int','g3');
-  Object.assign(S, {phase:'tour', tour:i, err:'', color:TOUR[i][2], q:{item, dir:'up', start:60, targets:[60,64], tones:[]}});
+  const item = i === 2 ? find('tri', pick || 'dur0') : find('int','g3'), q = {item, dir: i === 2 ? 'sim' : 'up', start:60, tones:[]};
+  q.targets = notesOf(item, q);
+  Object.assign(S, {phase:'tour', tour:i, picked:pick, err:'', color:TOUR[i][2], q});
   render();
+}
+/* Rückmeldung zur geratenen Antwort */
+function guessed() {
+  const d = S.picked ? find('int', S.picked).semis[1] - 4 : null;
+  return d === null ? '' : d ? `Nicht ganz, ${S.picked} ist ${semi(Math.abs(d))} ${d > 0 ? 'weiter' : 'enger'}. ` : 'Richtig! ';
 }
 function tourButtons() {
   const last = S.tour === TOUR.length-1, end = () => $('guide').open ? $('guide').close() : leave();
   return [...(last ? [] : [btn('Überspringen', end)]), btn(last && cfg.voice ? 'Fertig' : 'Weiter', last ? end : () => tour(S.tour+1), true)];
 }
 function drawTour() {
-  const [big, text] = TOUR[S.tour], step = S.tour;
+  const [big, text] = TOUR[S.tour], step = S.tour, {item} = S.q, shown = step === 1 || step === 2;
   $('poster').className = `p${S.color}`;
-  if (step === 0) drawHidden(2); else if (step === 1) drawItem(S.q.item, S.q); else { drawTuner(); $('art').classList.add('demo'); }
-  title(big); $('sub').textContent = text; $('verdict').textContent = $('tip').textContent = $('live').textContent = '';
+  if (step === 0) drawHidden(2); else if (shown) drawItem(item, S.q); else { drawTuner(); $('art').classList.add('demo'); }
+  title(big); $('sub').textContent = (step === 1 ? guessed() : '') + text; $('verdict').textContent = $('live').textContent = '';
+  if (!shown) $('tip').textContent = '';
   $('score').textContent = `${step+1}/${TOUR.length}`; $('score').setAttribute('aria-label', `Schritt ${step+1} von ${TOUR.length}`);
-  $('voice').hidden = document.querySelector('.ring').hidden = step !== 2; $('voice').className = ''; $('voice').style.bottom = '';
-  $('more').replaceChildren(...tourButtons()); $('more').hidden = false; if (tabbing) $('more').lastChild.focus({preventScroll:true});
-  $('pair').replaceChildren(playBtn('sim'), playBtn('seq')); $('pair').hidden = step === 2;
-  $('answers').hidden = step !== 0; $('answers').style.gridTemplateColumns = 'repeat(3,minmax(0,1fr))'; $('answers').style.setProperty('--rows', 1);
-  $('answers').replaceChildren(...['k3','g3','r5'].map(id => { const b = btn(id, () => tour(1)), n = document.createElement('small'); n.textContent = find('int', id).name; b.append(n); b.className = 'ans'; return b; }));      // das nächste Plakat zeigt die Lösung
+  $('voice').hidden = document.querySelector('.ring').hidden = step !== 3; $('voice').className = ''; $('voice').style.bottom = '';
+  $('more').replaceChildren(...tourButtons()); $('more').hidden = false;
+  $('pair').replaceChildren(playBtn('sim'), playBtn('seq')); $('pair').hidden = step === 3;
+  const ids = [['k3','g3','r5'], [], ['dur0','moll0'], []][step];
+  $('answers').hidden = !ids.length; $('answers').style.gridTemplateColumns = `repeat(${ids.length},minmax(0,1fr))`; $('answers').style.setProperty('--rows', 1);
+  $('answers').replaceChildren(...ids.map(id => {
+    const it = find(step ? 'tri' : 'int', id), b = btn(it.big, () => { tour(step || 1, id); if (step) hear('sim'); }); b.className = 'ans';
+    if (step) b.setAttribute('aria-pressed', it === item); else { const n = document.createElement('small'); n.textContent = it.name; b.append(n); }
+    return b; }));
   $('tones').hidden = $('cap').hidden = true;
+  if (tabbing) (step === 2 && S.picked ? $('answers').querySelector('[aria-pressed=true]') : $('more').lastChild).focus({preventScroll:true});
 }
 /* Rahmen um die gezeigte Stelle, Erklärung darunter oder, wo kein Platz ist, daneben */
 function drawGuide() {
@@ -723,6 +760,44 @@ function openSheet() {
     group('Mehr', [t, l, r]));
   $('sheet').showModal();
 }
+
+/* ---------- Lieder zum Merken ---------- */
+/* Eine Zeile spielt den Klang, der zu ihren Liedern gehört */
+function songRow(item, dir, songs) {
+  const b = document.createElement('button'), list = document.createElement('span'), what = {up:'aufwärts', down:'abwärts'}[dir];
+  const icon = {up:'M6 18L18 6M9 6h9v9', down:'M6 6l12 12M18 9v9H9', sim:'M8 5l11 7-11 7z'}[dir];
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg>`;
+  for (const song of songs) {
+    const [title, where] = song.split('|'), p = document.createElement('span'); p.textContent = title;
+    if (where) { const w = document.createElement('small'); w.textContent = where; p.append(' ', w); }
+    list.append(p);
+  }
+  b.append(list); b.setAttribute('aria-label', `${item.name}${what ? ' ' + what : ''} anhören. ${songs.map(x => x.replace('|', ', ')).join('; ')}`);
+  b.onclick = async () => {
+    const me = ++run; await audio(); if (me !== run || !$('songs').open) return;
+    const n = notesOf(item, {dir, start:dir === 'down' ? 72 : 60}), one = n.map(x => [x]);
+    const ms = play(dir === 'sim' ? [...one, n] : one, {step:.6, len:1.2});
+    $('songs').querySelector('.on')?.classList.remove('on'); b.classList.add('on');
+    setTimeout(() => { if (me === run) b.classList.remove('on'); }, ms);
+  };
+  return b;
+}
+function drawSongs(cat) {
+  $('songCats').replaceChildren(...Object.entries(DATA).map(([id, d]) => {
+    const b = btn(d.title, () => { run++; if (ctx) hush(); drawSongs(id); $('songs').scrollTop = 0; $('songCats').querySelector('[aria-pressed=true]').focus(); });
+    b.className = ''; b.setAttribute('aria-pressed', id === cat); return b; }));
+  $('songNote').textContent = `Tippe auf eine Zeile, um den Klang zu hören. ${cat === 'int' ? 'Sing danach den Anfang des Liedes.' : 'Hör dir danach die genannte Stelle im Stück an.'}`;
+  $('songList').replaceChildren(...DATA[cat].items.map((item, i) => {
+    const a = document.createElement('article'), h = document.createElement('h3'), p = document.createElement('p'), s = SONGS[item.id];
+    a.className = `p${i % COLORS}`; h.append(...glyphs(cat === 'int' ? item.id : item.big));
+    if (item.small && cat !== 'int') { const u = document.createElement('small'); u.textContent = item.small; h.append(' ', u); }
+    p.textContent = cat === 'int' ? `${item.name}, ${semi(item.semis[1])}` : tip(item);
+    a.append(h, p, ...(cat === 'int' ? [songRow(item, 'up', s[0]), songRow(item, 'down', s[1])] : [songRow(item, 'sim', s)])); return a; }));
+}
+$('songsOpen').onclick = () => { drawSongs(cfg.cat); $('songs').showModal(); $('songs').scrollTop = 0; };
+$('songsClose').onclick = () => $('songs').close();
+$('songs').onclose = () => { run++; if (ctx) hush(); };
+
 new ResizeObserver(([e]) => $('poster').style.setProperty('--ph', e.contentRect.height + 'px')).observe($('poster'));   // für die Schriftgrösse
 $('gear').onclick = openSheet;
 $('close').onclick = () => $('sheet').close();
@@ -736,7 +811,7 @@ let tabbing = false;
 document.addEventListener('pointerdown', () => { tabbing = false; });
 document.addEventListener('keydown', e => {
   if (e.key === 'Tab') tabbing = true;
-  if (S.phase === 'idle' || $('sheet').open || $('guide').open || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (S.phase === 'idle' || $('sheet').open || $('songs').open || $('guide').open || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   if (tabbing && (e.key === ' ' || e.key === 'Enter')) return;
   const act = {' ':() => hear('sim'), n:() => hear('seq'), Enter:() => document.querySelector('#more .primary')?.click(), Escape:leave}[e.key.length === 1 ? e.key.toLowerCase() : e.key];
   if (!act || $('pair').hidden && ' n'.includes(e.key.toLowerCase())) return;      // ohne Abspielknöpfe auch keine Tasten dafür

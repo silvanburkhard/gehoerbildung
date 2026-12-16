@@ -9,9 +9,9 @@
   const report = document.getElementById('out');
   addEventListener('error', e => { report.textContent = 'Fehler: ' + e.message; });
   // script.js braucht die Elemente aus index.html; hier genügen leere Platzhalter
-  const ids = ['welcome','voices','voiceGo','logo','exit','score','phones','gear','home','cats','cards','error','task','poster','verdict','big','sub','tip','tones','live','art','voice','more','cap','pair','answers','close','sheetBody','spot','hint'];
+  const ids = ['welcome','voices','voiceGo','logo','exit','score','phones','gear','home','cats','cards','error','task','poster','verdict','big','sub','tip','tones','live','art','voice','more','cap','pair','answers','close','songsOpen','songsClose','songCats','songNote','songList','sheetBody','spot','hint'];
   // Scheiben und Ring gehören ins Plakat
-  document.getElementById('page').innerHTML = ids.map(i => `<div id="${i}"></div>`).join('') + '<i class="ring"></i><dialog id="sheet"></dialog><dialog id="guide"></dialog>';
+  document.getElementById('page').innerHTML = ids.map(i => `<div id="${i}"></div>`).join('') + '<i class="ring"></i><dialog id="sheet"></dialog><dialog id="guide"></dialog><dialog id="songs"></dialog>';
   document.getElementById('art').innerHTML = '<i class="disc"></i>'.repeat(4);
 </script>
 <script src="script.js"></script>
@@ -32,6 +32,7 @@
   }
   const down = named(find('int','g3'), {dir:'down', start:66});
   same('g3 abwärts ab Fis', down.tones.join(' '), 'D Fis');
+  for (const cat in DATA) for (const i of DATA[cat].items) same(`Lieder ${i.id}`, SONGS[i.id]?.flat().length > 0 && (cat !== 'int' || SONGS[i.id].every(d => d.length > 0)), true);
   for (const cat in DATA) for (const i of DATA[cat].items) same(`Lernhilfe ${i.id}`, /undefined|«»/.test(tip(i, 'up') + tip(i, 'down')), false);
   same('Aufbau Dur', tip(find('tri','dur0')), '4 + 3 Halbtöne (g3 + k3). Klingt hell.');
   same('Umkehrung', tip(find('tri','dur1')), '3 + 5 Halbtöne (k3 + r4), Grundton oben. Klingt hell.');
@@ -67,5 +68,7 @@
   same('zweiter Ton daneben', sing([0,-1,0]), 'ok offen offen');
   same('Oktave mittendrin gewechselt', sing([0,-12,0]), 'ok offen offen');
   $('sheet').setAttribute('open', ''); same('bei offenen Einstellungen zählt nichts', sing([0,0,0]), 'offen offen offen'); $('sheet').removeAttribute('open');
+  // Tutorial: Rückmeldung zur geratenen Antwort
+  for (const [id, want] of [['g3','Richtig! '], ['k3','Nicht ganz, k3 ist 1 Halbton enger. '], ['r5','Nicht ganz, r5 ist 3 Halbtöne weiter. '], [undefined,'']]) { S.picked = id; same('geraten: ' + id, guessed(), want); }
   report.textContent = bad.length ? `${bad.length} von ${n} falsch\n\n${bad.join('\n')}` : `Alle ${n} Prüfungen bestanden`;
 </script>

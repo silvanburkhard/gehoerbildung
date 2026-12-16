@@ -9,7 +9,7 @@ Intervalle, Dreiklänge und Vierklänge üben:
 
 Beim ersten Öffnen erklärt ein kurzes Tutorial die App und zeigt, wo was ist. In den Einstellungen lässt es sich nochmals ansehen. Danach wählt man seine Stimmlage (Sopran, Alt, Tenor oder Bass). Alle Aufgaben bleiben in diesem Umfang.
 
-Die Lösung zeigt den genauen Namen und die Töne, zum Beispiel C-Dur mit C, E und G (deutsch mit H und B, in den Einstellungen auch englisch mit B und B♭). In den Einstellungen lässt sich das ausschalten. Jede Linie auf dem Plakat ist ein Halbton. Dazu kommt eine Lernhilfe: ein Liedanfang oder der Aufbau des Akkords.
+Die Lösung zeigt den genauen Namen und die Töne, zum Beispiel C-Dur mit C, E und G (deutsch mit H und B, in den Einstellungen auch englisch mit B und B♭). In den Einstellungen lässt sich das ausschalten. Jede Linie auf dem Plakat ist ein Halbton. Dazu kommt eine Lernhilfe: ein Liedanfang oder der Aufbau des Akkords. Oben auf der Startseite öffnet «Lieder» eine Übersicht mit bekannten Stücken zu jedem Intervall und Akkord, alle Klänge lassen sich dort anhören.
 
 Die Knöpfe «Zusammen» und «Nacheinander» spielen die Töne gleichzeitig oder einzeln.
 
