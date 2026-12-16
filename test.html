@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Test</title>
+<link rel="stylesheet" href="style.css">
+<!-- Im Browser öffnen: prüft Notennamen und Tonhöhen-Erkennung. Ändert keinen Fortschritt. -->
+<pre id="out" style="padding:1rem;white-space:pre-wrap"></pre>
+<div hidden id="page"></div>
+<script>
+  const report = document.getElementById('out');
+  addEventListener('error', e => { report.textContent = 'Fehler: ' + e.message; });
+  // script.js braucht die Elemente aus index.html; hier genügen leere Platzhalter
+  const ids = ['welcome','voices','voiceGo','logo','exit','score','phones','gear','home','cats','cards','error','task','poster','verdict','big','sub','tip','tones','live','art','voice','more','cap','pair','answers','close','sheetBody'];
+  document.getElementById('page').innerHTML = ids.map(i => `<div id="${i}"></div>`).join('') + '<dialog id="sheet"></dialog>';
+</script>
+<script src="script.js"></script>
+<script>
+  cfg.lang = 'de';
+  const bad = []; let n = 0;
+  const same = (what, got, want) => { n++; if (got !== want) bad.push(`${what}: «${got}» statt «${want}»`); };
+  // [Thema, Klang, tiefster Ton (MIDI, 60 = c′), Name, Töne von unten nach oben]
+  for (const [cat, id, low, name, tones] of [
+    ['tri','dur0',60,'C-Dur','C E G'], ['tri','dur1',64,'C-Dur','E G C'], ['tri','dur2',67,'C-Dur','G C E'],
+    ['tri','moll0',54,'fis-Moll','Fis A Cis'], ['tri','moll1',57,'fis-Moll','A Cis Fis'], ['tri','moll2',61,'fis-Moll','Cis Fis A'],
+    ['tri','dur0',58,'B-Dur','B D F'], ['tri','dur0',59,'H-Dur','H Dis Fis'], ['tri','dur0',56,'As-Dur','As C Es'],
+    ['tri','dim',59,'H verm.','H D F'], ['tri','aug',60,'C überm.','C E Gis'], ['tri','sus4',62,'D sus4','D G A'],
+    ['sev','maj7',65,'Fmaj7','F A C E'], ['sev','dom7',63,'Es7','Es G B Des'], ['sev','m7',57,'Am7','A C E G'], ['sev','m7b5',59,'Hm7♭5','H D F A'],
+    ['int','k3',62,'k3','D F'], ['int','g3',62,'g3','D Fis'], ['int','r8',60,'r8','C C'], ['int','k7',60,'k7','C B']]) {
+    const got = named(find(cat, id), {dir:'sim', start:low});
+    same(`${id} ab ${low}`, `${got.name}: ${got.tones.join(' ')}`, `${name}: ${tones}`);
+  }
+  const down = named(find('int','g3'), {dir:'down', start:66});
+  same('g3 abwärts ab Fis', down.tones.join(' '), 'D Fis');
+  for (const cat in DATA) for (const i of DATA[cat].items) same(`Lernhilfe ${i.id}`, /undefined|«»/.test(tip(i, 'up') + tip(i, 'down')), false);
+  same('Aufbau Dur', tip(find('tri','dur0')), '4 + 3 Halbtöne (g3 + k3). Klingt hell.');
+  same('Umkehrung', tip(find('tri','dur1')), '3 + 5 Halbtöne (k3 + r4), Grundton oben. Klingt hell.');
+  cfg.lang = 'en';
+  for (const [cat, id, low, want] of [['tri','dur0',58,'B♭ major: B♭ D F'], ['tri','dur0',59,'B major: B D♯ F♯'], ['tri','moll1',57,'F♯ minor: A C♯ F♯'],
+    ['tri','dim',59,'B dim: B D F'], ['tri','aug',60,'C aug: C E G♯'], ['tri','sus4',62,'D sus4: D G A'], ['sev','dom7',63,'E♭7: E♭ G B♭ D♭'], ['sev','m7b5',59,'Bm7♭5: B D F A'], ['int','k7',60,'k7: C B♭']]) {
+    const got = named(find(cat, id), {dir:'sim', start:low});
+    same(`englisch ${id} ab ${low}`, `${got.name}: ${got.tones.join(' ')}`, want);
+  }
+  cfg.lang = 'de';
+  // Künstliche Töne vom tiefsten Bass- bis zum höchsten Sopranton, erlaubt sind 0,2 Halbtöne Abweichung
+  for (const rate of [44100, 48000, 96000]) for (const m of [41, 48, 60, 69, 79]) {
+    const x = Float32Array.from({length:2048}, (_, i) => .3*Math.sin(2*Math.PI*hz(m)*i/rate) + .15*Math.sin(4*Math.PI*hz(m)*i/rate));
+    const f = detectPitch(x, rate), off = f ? Math.abs(69 + 12*Math.log2(f/440) - m) : 99;
+    same(`Tonhöhe ${m} bei ${rate} Hz`, off < .2 ? 'erkannt' : `daneben (${f})`, 'erkannt');
+  }
+  same('Stille', String(detectPitch(new Float32Array(2048), 48000)), 'null');
+  report.textContent = bad.length ? `${bad.length} von ${n} falsch\n\n${bad.join('\n')}` : `Alle ${n} Prüfungen bestanden`;
+</script>

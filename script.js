@@ -2,25 +2,43 @@
 const $ = id => document.getElementById(id);
 
 /* ---------- Klänge ---------- */
-const I = (id, n, name) => ({id, big:id, small:name, name, semis:[0,n]});
+const I = (id, n, name) => ({id, big:id, small:'', name, semis:[0,n]});
 const C = (id, big, name, semis, small='', labels={}) => ({id, big, name, semis, small, labels});
 const DATA = {
-  int:{title:'Intervalle', which:'Welches Intervall', modes:['hear','echo','sing'], items:[
+  int:{title:'Intervalle', ask:'Intervall?', modes:['hear','echo','sing'], items:[
     I('k2',1,'kleine Sekunde'), I('g2',2,'grosse Sekunde'), I('k3',3,'kleine Terz'), I('g3',4,'grosse Terz'),
     I('r4',5,'reine Quarte'), I('TT',6,'Tritonus'), I('r5',7,'reine Quinte'), I('k6',8,'kleine Sexte'),
     I('g6',9,'grosse Sexte'), I('k7',10,'kleine Septime'), I('g7',11,'grosse Septime'), I('r8',12,'reine Oktave')]},
-  tri:{title:'Dreiklänge', which:'Welchen Dreiklang', modes:['hear','echo'], items:[
-    C('dur0','Dur','Dur, Grundstellung',[0,4,7],'Grundstellung'), C('dur1','Dur','Dur, 1. Umkehrung',[0,3,8],'1. Umkehrung'),
-    C('dur2','Dur','Dur, 2. Umkehrung',[0,5,9],'2. Umkehrung'), C('moll0','Moll','Moll, Grundstellung',[0,3,7],'Grundstellung'),
-    C('moll1','Moll','Moll, 1. Umkehrung',[0,4,9],'1. Umkehrung'), C('moll2','Moll','Moll, 2. Umkehrung',[0,5,8],'2. Umkehrung'),
-    C('dim','verm.','vermindert',[0,3,6],'vermindert',{6:'v5'}), C('aug','überm.','übermässig',[0,4,8],'übermässig',{8:'ü5'}), C('sus4','sus4','sus4',[0,5,7],'Quartvorhalt')]},
-  sev:{title:'Vierklänge', which:'Welchen Vierklang', modes:['hear','echo'], items:[
-    C('maj7','maj7','Major-Septakkord',[0,4,7,11],'Major-Septakkord'), C('dom7','Dominant7','Dominantseptakkord',[0,4,7,10],'Dominantseptakkord'),
-    C('m7','m7','Moll-Septakkord',[0,3,7,10],'Moll-Septakkord'), C('m7b5','m7♭5','halbvermindert',[0,3,6,10],'halbvermindert',{6:'v5'})]}
+  tri:{title:'Dreiklänge', ask:'Dreiklang?', modes:['hear','echo'], items:[
+    C('dur0','Dur','Dur, Grundstellung',[0,4,7],''), C('dur1','Dur','Dur, 1. Umkehrung',[0,3,8],'1. Umk.'),
+    C('dur2','Dur','Dur, 2. Umkehrung',[0,5,9],'2. Umk.'), C('moll0','Moll','Moll, Grundstellung',[0,3,7],''),
+    C('moll1','Moll','Moll, 1. Umkehrung',[0,4,9],'1. Umk.'), C('moll2','Moll','Moll, 2. Umkehrung',[0,5,8],'2. Umk.'),
+    C('dim','verm.','vermindert',[0,3,6],'',{6:'v5'}), C('aug','überm.','übermässig',[0,4,8],'',{8:'ü5'}), C('sus4','sus4','sus4',[0,5,7])]},
+  sev:{title:'Vierklänge', ask:'Vierklang?', modes:['hear','echo'], items:[
+    C('maj7','maj7','Major-Septakkord',[0,4,7,11]), C('dom7','Dominant7','Dominantseptakkord',[0,4,7,10]),
+    C('m7','m7','Moll-Septakkord',[0,3,7,10]), C('m7b5','m7♭5','halbvermindert',[0,3,6,10],'',{6:'v5'})]}
 };
-const MODES = {hear:'Erkennen', echo:'Nachsingen', sing:'Frei singen'};
+const MODES = {learn:'Lernen', hear:'Erkennen', echo:'Nachsingen', sing:'Frei singen'};
 const SHORT = Object.fromEntries(DATA.int.items.map(i => [i.semis[1], i.id]));
 const find = (cat, id) => DATA[cat].items.find(i => i.id === id);
+
+/* ---------- Lernhilfen ---------- */
+/* Liedanfänge: der erste Sprung der Melodie ist das Intervall. [aufwärts, abwärts], '' wo es keinen geläufigen gibt */
+const SONGS = {k2:['Der weisse Hai','Für Elise'], g2:['Alle meine Entchen','Yesterday'], k3:['Guten Abend, gut Nacht','Hey Jude'],
+  g3:['Oh When the Saints','Swing Low, Sweet Chariot'], r4:['Amazing Grace','Eine kleine Nachtmusik'], TT:['Maria (West Side Story)',''],
+  r5:['Morgen kommt der Weihnachtsmann','Familie Feuerstein'], k6:['Go Down, Moses','Love Story'], g6:['My Bonnie','Nobody Knows the Trouble I’ve Seen'],
+  k7:['Somewhere (West Side Story)',''], g7:['Take On Me (Refrain)',''], r8:['Over the Rainbow','']};
+const CHARACTER = {dur:'hell', moll:'dunkel', dim:'eng und gespannt', aug:'schwebend', sus4:'offen', maj7:'weich und hell', dom7:'gespannt, will weiter', m7:'weich und dunkel', m7b5:'dunkel und gespannt'};
+const semi = n => `${n} ${n === 1 ? 'Halbton' : 'Halbtöne'}`;
+const gaps = item => item.semis.slice(1).map((s, i) => s - item.semis[i]);      // Abstände von Ton zu Ton
+function tip(item, dir) {
+  if (item.id in SONGS) {
+    const [up, down] = SONGS[item.id], falling = dir === 'down' && down;
+    return `${falling ? 'Abwärts' : 'Aufwärts'} wie «${falling ? down : up}»`;
+  }
+  const g = gaps(item), root = ROOT[item.id], where = !root ? '' : root === item.semis.at(-1) ? ', Grundton oben' : ', Grundton in der Mitte';
+  return `${g.join(' + ')} Halbtöne (${g.map(n => SHORT[n]).join(' + ')})${where}. Klingt ${CHARACTER[item.id] || CHARACTER[item.id.slice(0, -1)]}.`;
+}
 
 /* ---------- Ton- und Akkordnamen (deutsch: H und B) ---------- */
 const LETTERS = [['C',0],['D',2],['E',4],['F',5],['G',7],['A',9],['H',11]];
@@ -33,6 +51,8 @@ function noteName(letter, acc) {
   if (acc < 0) return n + (n === 'A' || n === 'E' ? 's' : 'es') + 'es'.repeat(-acc-1);
   return n + 'is'.repeat(acc);
 }
+/* In der gewählten Schreibweise: deutsch Fis, B, H oder englisch F♯, B♭, B */
+const write = (letter, acc) => cfg.lang === 'en' ? 'CDEFGAB'[letter] + (acc < 0 ? '♭' : '♯').repeat(Math.abs(acc)) : noteName(letter, acc);
 /* Schreibt die Töne so, dass möglichst wenige Vorzeichen nötig sind. low: tiefster Ton (MIDI) */
 function spell(item, low) {
   const isInt = item.id in INTERVAL, off = ROOT[item.id] || 0, root = (low + off) % 12;
@@ -44,17 +64,18 @@ function spell(item, low) {
     const tones = rel.map(x => { const k = (l + steps[x]) % 7; return [k, diff(root + x, LETTERS[k][1])]; });
     const cost = tones.reduce((c, [, a]) => c + Math.abs(a) + (Math.abs(a) > 1 ? 5 : 0), 0) + (acc === (root === 6 ? -1 : 1) ? .5 : 0)
       + (['Ces','Fes','Eis','His'].includes(noteName(l, acc)) ? 10 : 0);       // diese Grundtöne liest niemand gern
-    if (!best || cost < best.cost) best = {cost, root:noteName(l, acc), tones:tones.map(t => noteName(...t))};
+    if (!best || cost < best.cost) best = {cost, root:write(l, acc), tones:tones.map(t => write(...t))};
   });
   return best;
 }
 const INTERVAL = Object.fromEntries(DATA.int.items.map(i => [i.id, 1]));
 const CHORD = {dur:r => `${r}-Dur`, moll:r => `${r.toLowerCase()}-Moll`, dim:r => `${r} verm.`, aug:r => `${r} überm.`, sus4:r => `${r} sus4`,
   maj7:r => `${r}maj7`, dom7:r => `${r}7`, m7:r => `${r}m7`, m7b5:r => `${r}m7♭5`};
+const CHORD_EN = {...CHORD, dur:r => `${r} major`, moll:r => `${r} minor`, dim:r => `${r} dim`, aug:r => `${r} aug`};
 /* Name und Töne dessen, was in dieser Aufgabe erklingt, z. B. C-Dur und [E, G, C] (tiefster zuerst) */
 function named(item, q) {
-  const {root, tones} = spell(item, q.dir === 'down' ? q.start - item.semis.at(-1) : q.start);
-  return {name: (CHORD[item.id] || CHORD[item.id.slice(0, -1)])?.(root) || item.big, tones};
+  const {root, tones} = spell(item, q.dir === 'down' ? q.start - item.semis.at(-1) : q.start), chord = cfg.lang === 'en' ? CHORD_EN : CHORD;
+  return {name: (chord[item.id] || chord[item.id.slice(0, -1)])?.(root) || item.big, tones};
 }
 
 /* Klaviere: id ist der Dateiname in klaviere/ */
@@ -67,7 +88,7 @@ const VOICES = [['sopran','Sopran','hoch, c′ bis g″',60,79], ['alt','Alt','m
 const voice = () => VOICES.find(v => v[0] === cfg.voice);
 
 /* ---------- Speicher ---------- */
-const DEFAULTS = {cat:'int', mode:'hear', voice:'', piano:'steinway', phones:false, names:true, play:['up','down'], stats:{},
+const DEFAULTS = {cat:'int', mode:'hear', voice:'', piano:'steinway', phones:false, nomic:false, ding:true, names:true, lang:'de', stats:{},
   on:{int:['k2','g2','k3','g3','r4','r5','k6','g6','r8'], tri:DATA.tri.items.map(i=>i.id), sev:DATA.sev.items.map(i=>i.id)}};
 let cfg = structuredClone(DEFAULTS);
 try { cfg = {...cfg, ...JSON.parse(localStorage.getItem('gehoer') || '{}')}; } catch {}
@@ -76,7 +97,8 @@ if (!voice()) cfg.voice = '';      // noch nicht gewählt: zuerst danach fragen
 const save = () => { try { localStorage.setItem('gehoer', JSON.stringify(cfg)); } catch {} };
 const active = () => DATA[cfg.cat].items.filter(i => cfg.on[cfg.cat].includes(i.id));
 
-const statKey = id => `${cfg.cat}/${cfg.mode}/${id}`;
+const statMode = () => DATA[cfg.cat].modes.includes(cfg.mode) ? cfg.mode : 'hear';   // «Lernen» zählt nichts
+const statKey = id => `${cfg.cat}/${statMode()}/${id}`;
 const stat = id => cfg.stats[statKey(id)] || {right:0, total:0, err:.3};   // err: gleitende Fehlerquote
 function record(id, ok, confusedWith) {
   const s = {...stat(id)};
@@ -156,30 +178,45 @@ function play(groups, {step=.75, len=1, delay=.05, keep=false} = {}) {
   quietAt = performance.now() + ms + 200;
   return ms;
 }
+/* Signal bei einem Treffer: derselbe Ton zweimal sehr hoch, damit es nicht vom Gesuchten ablenkt. Liefert die Dauer in ms. */
+function ding(m) {
+  if (!cfg.ding) return 0;
+  const high = 84 + m % 12;
+  [high, high+12].forEach((n, k) => {
+    const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + .01 + k*.09;
+    o.frequency.value = hz(n); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t+.006); g.gain.exponentialRampToValueAtTime(.0005, t+.3);
+    o.connect(g).connect(out); o.start(t); o.stop(t+.32);
+  });
+  return 420;
+}
 const notesOf = (item, q) => item.semis.map(s => q.dir === 'down' ? q.start - s : q.start + s);
 /* kind: 'sim' alle Töne zusammen, 'seq' nacheinander */
 function playAs(item, q, kind, delay, keep) {
   const n = notesOf(item, q), ms = kind === 'sim' ? play([n], {len:2.2, delay, keep}) : play(n.map(x => [x]), {delay, keep});
   mark(kind, ms); return ms;
 }
-const playItem = (item, q, delay, keep) => playAs(item, q, q.dir === 'sim' ? 'sim' : 'seq', delay, keep);
+const playItem = (item, q, delay, keep) => playAs(item, q, 'sim', delay, keep);      // von selbst immer zuerst alle zusammen
 /* Hebt den Knopf hervor, dessen Klang gerade läuft. */
 let marked = '', markTimer;
 function mark(kind, ms) {
   marked = kind; clearTimeout(markTimer); if (kind) markTimer = setTimeout(mark, ms, '');
+  const art = $('art'); delete art.dataset.play;
+  if (kind) { void art.offsetWidth; art.dataset.play = kind; }      // Scheiben pulsieren mit
   document.querySelectorAll('#pair .btn').forEach(b => b.classList.toggle('on', b.dataset.id === (kind || (loopTimer && loopKind))));
 }
 
 /* ---------- Mikrofon ---------- */
 const mic = {stream:null, src:null, an:null, buf:null};
 const MIC = {echoCancellation:false, noiseSuppression:false, autoGainControl:false};
+function useMic(s) { mic.stream = s; s.getAudioTracks()[0].onended = () => { if (mic.stream === s) leave(); }; }
 async function micOn() {
   if (mic.stream) return;
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('insecure');
   setSession('play-and-record');
-  mic.stream = await navigator.mediaDevices.getUserMedia({audio:MIC});
+  const me = run, s = await navigator.mediaDevices.getUserMedia({audio:MIC});
+  if (me !== run) return s.getTracks().forEach(t => t.stop());      // inzwischen überholt: gleich wieder schliessen
+  useMic(s);
   if (phones()) await useBuiltInMic();
-  mic.stream.getAudioTracks()[0].onended = () => { if (mic.stream) { micOff(); reset(); } };
 }
 function micWire() {
   if (mic.src) return;
@@ -204,7 +241,8 @@ async function useBuiltInMic() {
     const d = (await navigator.mediaDevices.enumerateDevices()).find(d => d.kind === 'audioinput' && own.test(d.label));
     if (!d) return;
     const s = await navigator.mediaDevices.getUserMedia({audio:{...MIC, deviceId:{exact:d.deviceId}}});
-    now.stop(); mic.stream = s;
+    if (mic.stream?.getAudioTracks()[0] !== now) return s.getTracks().forEach(t => t.stop());   // inzwischen verlassen
+    now.stop(); useMic(s);
   } catch {}
 }
 /* Grundtonerkennung nach YIN. Liefert Hz oder null. */
@@ -227,9 +265,9 @@ function detectPitch(x, rate) {
 
 /* ---------- Ablauf ---------- */
 const TOL = .4, HOLD = 500, GAP = 160;       // Halbtöne, ms, ms
-const S = {phase:'idle', q:null, picked:null, self:false, err:'', right:0, total:0};
+const S = {phase:'idle', q:null, picked:null, self:false, err:'', right:0, total:0, color:0};
 let run = 0, timer = 0;
-const isSing = () => cfg.mode !== 'hear';
+const isSing = () => cfg.mode === 'echo' || cfg.mode === 'sing';
 const phones = () => cfg.phones && cfg.mode === 'echo';   // Klang läuft weiter, während gesungen wird
 
 /* Wiederholt den ganzen Klang, bis alle Töne gesungen sind. */
@@ -254,13 +292,14 @@ async function start(self) {
     catch (e) {
       if (me !== run) return;
       setSession('playback');
-      S.err = e.message === 'insecure' ? 'Das Mikrofon funktioniert nur über eine HTTPS-Adresse. Du kannst ohne Mikrofon üben.'
-        : e.name === 'NotFoundError' ? 'Kein Mikrofon gefunden. Schliesse eines an oder übe ohne.'
-        : 'Kein Zugriff auf das Mikrofon. Erlaube es in den Browser-Einstellungen oder übe ohne.';
+      S.err = e.message === 'insecure' ? 'Das Mikrofon braucht eine HTTPS-Adresse.'
+        : e.name === 'NotFoundError' ? 'Kein Mikrofon gefunden.'
+        : 'Das Mikrofon ist blockiert. Erlaube es im Browser.';
       return render();
     }
-    if (me !== run) { if (!isSing()) micOff(); return; }
+    if (me !== run) return;
   }
+  if (ctx && !piano) loading = loadPiano();      // beim letzten Mal fehlgeschlagen: nochmals versuchen
   await audio();
   if (me !== run) return;
   if (isSing() && !self) micWire();
@@ -269,12 +308,10 @@ async function start(self) {
 
 function next() {
   run++; clearInterval(timer); loop(false);
+  if (cfg.mode === 'learn') return show(DATA[cfg.cat].items[0]);
+  if (S.q) S.color = (S.color + 1 + Math.floor(Math.random()*(COLORS-1))) % COLORS;   // nächstes Plakat, andere Farbe
   const item = pickItem(S.q?.item.id), top = item.semis.at(-1);
-  let dir = 'sim';
-  if (cfg.cat === 'int' && cfg.mode !== 'echo') {
-    let d = cfg.play; if (cfg.mode === 'sing') { d = d.filter(x => x !== 'sim'); if (!d.length) d = ['up']; }
-    dir = d[Math.floor(Math.random()*d.length)];
-  }
+  const dir = cfg.mode !== 'sing' ? 'sim' : Math.random() < .5 ? 'up' : 'down';
   const [,,, from, to] = voice(), low = from + Math.floor(Math.random()*(to - top - from + 1));
   const q = {item, dir, start: dir === 'down' ? low+top : low};
   q.targets = notesOf(item, q);
@@ -283,6 +320,18 @@ function next() {
   Object.assign(S, {q, picked:null, phase: isSing() ? 'sing' : 'ask', solved:false});
   render(); replay();
   if (isSing() && !S.self) { let t = performance.now(); timer = setInterval(() => { const n = performance.now(); listen(n, n-t); t = n; }, 40); }
+}
+
+/* «Lernen»: einen Klang zeigen und spielen. Ohne start bleibt der tiefste Ton gleich, damit man vergleichen kann. */
+function show(item, start = S.q?.start) {
+  const [,,, from, to] = voice(), top = to - item.semis.at(-1), q = {item, dir: cfg.cat === 'int' ? 'up' : 'sim', tones:[]};
+  q.start = Math.min(start ?? from + Math.floor((top - from)/2), top); q.targets = notesOf(item, q);
+  Object.assign(S, {q, picked:null, phase:'learn', color:(MODE_COLOR.learn + DATA[cfg.cat].items.indexOf(item)) % COLORS});
+  render(); replay();
+}
+function otherStart() {
+  const [,,, from, to] = voice(), n = to - S.q.item.semis.at(-1) - from + 1;
+  show(S.q.item, from + (S.q.start - from + 1 + Math.floor(Math.random()*(n-1))) % n);
 }
 
 /* Erstes Abspielen einer neuen Aufgabe */
@@ -307,7 +356,8 @@ async function hear(kind) {
 
 function listen(now, dt) {
   const q = S.q; if (S.phase !== 'sing' || !mic.an) return;
-  if (!phones() && now < quietAt) { q.held = 0; q.hist = []; return showVoice(null, 'Hör zu …'); }
+  if (now < q.hitTo) return showVoice(null, 'Getroffen!');      // das eigene Signal nicht mithören
+  if (now < (phones() ? S.q.deafTo : quietAt)) { q.held = 0; q.hist = []; return showVoice(null, 'Hör zu …'); }
   mic.an.getFloatTimeDomainData(mic.buf);
   const f = detectPitch(mic.buf, ctx.sampleRate);
   if (f) { q.hist.push(69 + 12*Math.log2(f/440)); if (q.hist.length > 5) q.hist.shift(); q.lastSound = now; }
@@ -323,14 +373,14 @@ function listen(now, dt) {
     return showVoice(d, 'Halten …', true);
   }
   if (now - q.lastHit > GAP) q.held = 0;
-  const oct = Math.abs(Math.abs(d)-12) <= TOL ? 'Eine Oktave ' : Math.abs(d) < 1 ? 'Etwas ' : '';
-  const word = d < 0 ? 'zu tief' : 'zu hoch';
-  showVoice(d, oct ? oct + word : word[0].toUpperCase() + word.slice(1));
+  const n = Math.round(Math.abs(d));
+  showVoice(d, `${n === 12 ? 'Eine Oktave' : Math.abs(d) < 1 ? 'Etwas' : semi(n)} ${d < 0 ? 'zu tief' : 'zu hoch'}`);
 }
 
 function advance(result) {
   const q = S.q;
   q.tones[q.step] = result === 'ok' && q.heard && q.step ? 'help' : result;
+  if (result === 'ok') q.hitTo = performance.now() + ding(q.targets[q.step]);
   Object.assign(q, {step:q.step+1, held:0, hist:[]});
   if (q.step >= q.targets.length) return sung();
   render();
@@ -339,7 +389,7 @@ function sung() {
   clearInterval(timer); loop(false);
   if (cfg.mode === 'echo') { S.phase = 'ask'; return render(); }
   finish(S.q.tones.every(t => t === 'ok'));
-  playItem(S.q.item, S.q, .3);
+  playItem(S.q.item, S.q, .5);
 }
 function finish(ok) {
   S.phase = 'done'; S.solved = ok;
@@ -347,8 +397,11 @@ function finish(ok) {
   render();
 }
 
+let backTimer;
 function answer(id) {
   const q = S.q, chosen = find(cfg.cat, id);
+  if (S.phase === 'learn') return show(chosen);
+  clearTimeout(backTimer);
   if (S.phase === 'done') return audio().then(() => { playItem(chosen, q); drawItem(chosen, q); });
   S.picked = id;
   const right = id === q.item.id, sangAll = S.self || cfg.mode !== 'echo' || q.tones.every(t => t === 'ok');
@@ -358,117 +411,133 @@ function answer(id) {
     const me = run, ms = playItem(chosen, q);           // erst deine Antwort, dann die richtige
     playItem(q.item, q, ms/1000 + .35, true);
     drawItem(chosen, q);
-    setTimeout(() => { if (me === run && S.phase === 'done') drawItem(q.item, q); }, ms + 350);
+    backTimer = setTimeout(() => { if (me === run && S.phase === 'done') drawItem(q.item, q); }, ms + 350);
   });
 }
 
 async function help() {           // nur den gesuchten Ton
   const me = run; await audio(); if (me !== run) return;
-  S.q.held = 0; play([[S.q.targets[S.q.step]]], {len:1.2});
+  play([[S.q.targets[S.q.step]]], {len:1.2}); S.q.deafTo = quietAt;      // der Lautsprecher darf nicht als Gesang zählen
   if (loopTimer) loop(true, 1400);
 }
 
 /* ---------- Darstellung ---------- */
-const pct = r => r/12*100 + '%';
-function el(cls, style, text='') { const e = document.createElement('div'); e.className = cls; Object.assign(e.style, style); e.textContent = text; return e; }
-function rungs() { const L = $('ladder'); L.replaceChildren(); for (let i=0;i<=12;i++) L.append(el('rung',{bottom:pct(i)})); return L; }
+const COLORS = 6, MODE_COLOR = {learn:4, hear:0, echo:1, sing:2};
+const discs = [...document.querySelectorAll('.disc')];
+/* ♯ und ♭ fehlen in unseren Schriften. Als eigene Zeichnung haben sie auf jedem Gerät dieselbe Form und denselben Abstand. */
+const ACC = {'♯':['Kreuz', '0 0 10 16', 'M2.2 1.6H4V15.6H2.2ZM6 .4H7.8V14.4H6ZM.4 5.6L9.6 3.4V5.9L.4 8.1ZM.4 10.6L9.6 8.4V10.9L.4 13.1Z'],
+  '♭':['b', '0 0 9 16', 'M.4 0H2.5V6.6C3.3 5.8 4.4 5.3 5.5 5.3C7.5 5.3 8.8 6.7 8.8 8.6C8.8 11.6 5.6 13.2 .4 16ZM2.5 8.5V12.7C4.9 11.4 6.2 10.2 6.2 8.9C6.2 8 5.6 7.4 4.7 7.4C3.9 7.4 3.1 7.8 2.5 8.5Z']};
+function glyphs(text) {
+  return text.split(/([♯♭])/).filter(Boolean).map(t => {
+    if (!ACC[t]) return t;
+    const [label, box, path] = ACC[t], e = document.createElement('span'); e.className = 'acc';
+    e.innerHTML = `<svg viewBox="${box}" role="img" aria-label="${label}"><path fill-rule="${t === '♭' ? 'evenodd' : 'nonzero'}" d="${path}"/></svg>`;
+    return e; });
+}
+function title(text) {           // Schrift so gross, wie das Plakat es zulässt
+  const words = text.split(' ');
+  $('big').replaceChildren(...glyphs(text));
+  $('big').style.setProperty('--len', Math.max(4, ...words.map(w => w.length)));
+  $('big').style.setProperty('--lines', words.length);
+}
+/* Halbtonleiter: 13 Linien für eine Oktave. Die Punkte auf dem Weg sind die Halbtöne zwischen den Tönen. */
+for (let i = 0; i <= 12; i++) { const l = document.createElement('i'); l.className = 'line'; l.style.setProperty('--y', i/12); $('art').prepend(l); }
+function drawPath(points) {
+  document.querySelectorAll('.dot').forEach(e => e.remove());
+  points.slice(1).forEach(([x, s], i) => { const [x0, s0] = points[i], n = Math.abs(s - s0);
+    for (let k = 1; k < n; k++) { const e = document.createElement('i'); e.className = 'dot'; e.style.cssText = `--x:${x0 + (x-x0)*k/n};--y:${(s0 + (s-s0)*k/n)/12}`; $('art').querySelector('.disc').before(e); } });
+}
+/* Verborgen: ein Haufen Scheiben, der nur die Anzahl der Töne zeigt */
+function drawHidden(n) {
+  $('art').className = 'hide'; drawPath([]);
+  discs.forEach((d, i) => { d.hidden = i >= n; d.textContent = ''; d.style.cssText = `--n:${i};--x:${.5 + (i-(n-1)/2)*.28};--y:.5`; });
+}
+/* Lösung oder Vergleich: Scheiben auf ihrer Tonhöhe */
 function drawItem(item, q) {
-  const nm = named(item, q), other = item !== q.item; S.view = item;     // die beiden Knöpfe spielen, was gezeigt wird
-  $('ladder').classList.toggle('other', other);
-  $('live').textContent = other ? `Zum Vergleich: ${item.id in INTERVAL || !cfg.names ? item.name : nm.name + (ROOT[item.id] ? `, ${item.small}` : '')}` : cfg.mode === 'sing' ? '' : 'Tippe andere Antworten an, um zu vergleichen.';
-  const L = rungs(), down = q.dir === 'down', at = s => down ? 12-s : s, top = item.semis.at(-1);
-  L.append(el('span',{bottom:pct(Math.min(at(0),at(top))), height:pct(top)}));
-  item.semis.forEach((s, i) => {
-    L.append(el('dot',{bottom:pct(at(s))}));
-    const step = s ? item.labels?.[s] || SHORT[s] : '';
-    const l = el('lab',{bottom:pct(at(s))}, cfg.names ? nm.tones[down ? item.semis.length-1-i : i] : step || (q.dir === 'sim' ? '' : 'Start'));
-    if (cfg.names && step) { const small = document.createElement('small'); small.textContent = step; l.append(small); }
-    L.append(l);
+  const nm = named(item, q), other = item !== q.item, n = item.semis.length, down = q.dir === 'down';
+  S.view = item;                 // die beiden Knöpfe spielen, was gezeigt wird
+  $('poster').classList.toggle('other', other); $('art').className = down ? 'down' : '';
+  title(cfg.names ? nm.name : item.big);
+  $('sub').textContent = cfg.cat === 'int' ? `${item.name}, ${semi(item.semis[1])}` : item.small.replace('Umk.', 'Umkehrung')
+    || (item.name.endsWith('Grundstellung') || item.name === item.big ? '' : item.name);
+  $('tip').textContent = tip(item, q.dir);
+  $('live').textContent = other ? 'Vergleich' : ''; $('verdict').hidden = other;
+  discs.forEach((d, i) => {
+    d.hidden = i >= n; if (i >= n) return;
+    const s = item.semis[i], step = s ? item.labels?.[s] || SHORT[s] : '';
+    const t = document.createElement('span'); t.append(...glyphs(cfg.names ? nm.tones[down ? n-1-i : i] : step)); d.replaceChildren(t);
+    if (cfg.names && step) { const e = document.createElement('small'); e.textContent = step; d.append(e); }
+    if (i) { const e = document.createElement('b'); e.textContent = `+${gaps(item)[i-1]}`.replace('+', down ? '−' : '+'); d.append(e); }
+    d.style.cssText = `--n:${i};--x:${i/(n-1)};--y:${(down ? 12-s : s)/12}`;
   });
+  drawPath(item.semis.map((s, i) => [i/(n-1), down ? 12-s : s]));
 }
-function drawTuner() {
-  const L = rungs();
-  L.append(el('target',{bottom:pct(6-TOL), height:pct(2*TOL), marginBottom:0}), el('lab',{bottom:'50%'},'Ziel'),
-    el('lab soft',{bottom:'100%'},'zu hoch'), el('lab soft',{bottom:'0%'},'zu tief'));
-  const v = el('',{bottom:'50%'}); v.id = 'voice'; v.hidden = true; L.append(v);
-}
+function drawTuner() { $('art').className = 'tune'; drawPath([]); discs.forEach(d => { d.hidden = true; }); }
 function showVoice(d, text, hit) {
-  const v = $('voice'); if (!v) return;
+  const v = $('voice');
   v.hidden = d === null; v.className = hit ? 'hit' : '';
-  if (d !== null) v.style.bottom = pct(Math.max(0, Math.min(12, d+6)));
+  if (d !== null) v.style.bottom = Math.max(0, Math.min(12, d+6))/12*100 + '%';
   if ($('live').textContent !== text) $('live').textContent = text;
 }
 
-function seg(box, entries, current, onPick) {
-  box.replaceChildren(...entries.map(([id, label]) => {
-    const b = document.createElement('button'); b.textContent = label; b.dataset.id = id;
-    b.setAttribute('aria-pressed', id === current); b.onclick = () => onPick(id); return b;
-  }));
-}
 function btn(label, fn, primary) {
   const b = document.createElement('button'); b.className = 'btn' + (primary ? ' primary' : ''); b.textContent = label; b.onclick = fn; return b;
 }
-const ARROW = {up:'aufwärts', down:'abwärts', sim:''};
+const ARROW = {up:'↑', down:'↓'};
 const DOTS = {sim:[[10,4],[10,10],[10,16]], seq:[[4,16],[10,10],[16,4]]};
 function playBtn(kind) {
   const looping = loopTimer && loopKind === kind, text = looping ? 'Anhalten' : kind === 'sim' ? 'Zusammen' : 'Nacheinander';
   const b = btn('', () => hear(kind)); b.dataset.id = kind; b.classList.toggle('on', !!looping || marked === kind);
   b.innerHTML = `<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">${looping ? '<rect x="4" y="4" width="12" height="12" rx="2"/>'
-    : DOTS[kind].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2.7"/>`).join('')}</svg>${text}`;
+    : DOTS[kind].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2.7"/>`).join('')}</svg>${text}<kbd>${kind === 'sim' ? 'Leertaste' : 'N'}</kbd>`;
   b.setAttribute('aria-label', looping ? 'Klang anhalten' : kind === 'sim' ? 'Alle Töne zusammen abspielen' : 'Töne nacheinander abspielen');
   return b;
 }
-function steps() {
-  const what = cfg.cat === 'int' ? 'das Intervall' : 'den Akkord';
-  return {hear:[`Hör dir ${what} an, so oft du willst.`, 'Tippe an, was es war.', 'Vergleiche mit der Lösung.'],
-    echo:[`Hör dir ${what} an.`, 'Sing die Töne einzeln nach, vom tiefsten zum höchsten.', 'Tippe an, was es war.'],
-    sing:['Du liest, welches Intervall gesucht ist, und hörst den Startton.', 'Sing den Startton nach.', 'Sing danach den Zielton.']}[cfg.mode];
+const CARD = {learn:'Anhören, vergleichen', hear:'Hören, antippen', echo:'Hören, nachsingen', sing:'Ohne Vorlage singen'};
+function drawHome() {
+  $('cats').replaceChildren(...Object.entries(DATA).map(([id, d]) => {
+    const b = document.createElement('button'); b.textContent = d.title; b.dataset.id = id; b.setAttribute('aria-pressed', id === cfg.cat);
+    b.onclick = () => { cfg.cat = id; S.err = ''; save(); render(); }; return b; }));
+  $('cards').replaceChildren(...['learn', ...DATA[cfg.cat].modes].map(m => {
+    const b = document.createElement('button'); b.className = `card p${MODE_COLOR[m]}`; b.dataset.id = m;
+    b.innerHTML = `<i></i><i></i><i></i><b>${MODES[m]}</b><span>${CARD[m]}</span>`;
+    b.onclick = () => { b.classList.add('busy'); begin(m, cfg.nomic); }; return b; }));
+  $('error').replaceChildren(...(S.err ? [S.err, btn('Ohne Mikrofon weiter', () => begin(cfg.mode, true), true)] : []));
 }
+function begin(mode, self) { cfg.mode = mode; save(); S.right = S.total = 0; S.color = MODE_COLOR[mode];
+  $('home').inert = true;                         // bis der Start fertig ist: kein zweiter Tipp, kein zweites Mikrofon
+  start(self); }
 
+/* Falsche Antwort bei Intervallen: gleich sagen, wie weit sie daneben lag */
+function wrong(q) {
+  const d = cfg.cat === 'int' ? find('int', S.picked).semis[1] - q.item.semis[1] : 0;
+  return d ? `✗ Falsch, ${S.picked} hat ${semi(Math.abs(d))} ${d > 0 ? 'mehr' : 'weniger'}` : '✗ Falsch';
+}
 function render() {
   const ask = !cfg.voice;                        // beim ersten Öffnen: zuerst die Stimmlage
   $('welcome').hidden = !ask; document.querySelectorAll('#app > :not(#welcome)').forEach(e => e.classList.toggle('off', ask));
   if (ask) return welcome();
-  const {phase, q} = S, mode = cfg.mode, done = phase === 'done', focused = document.activeElement?.dataset?.id;
-  seg($('cats'), Object.entries(DATA).map(([k,v]) => [k, v.title]), cfg.cat, id => {
-    cfg.cat = id; if (!DATA[id].modes.includes(cfg.mode)) cfg.mode = 'echo'; changed(); });
-  seg($('modes'), DATA[cfg.cat].modes.map(m => [m, MODES[m]]), mode, id => { cfg.mode = id; changed(); });
+  const {phase, q} = S, mode = cfg.mode, home = phase === 'idle', done = phase === 'done', learn = phase === 'learn', focused = document.activeElement?.dataset?.id;
+  $('home').hidden = $('logo').hidden = !home; $('task').hidden = $('exit').hidden = $('score').hidden = home;
+  $('phones').hidden = !(mode === 'echo' && phase === 'sing'); $('phones').setAttribute('aria-pressed', cfg.phones);
+  $('home').inert = false;
+  if (home) { drawHome(); if (focused) document.querySelector(`#home [data-id="${focused}"]`)?.focus({preventScroll:true}); return; }
 
-  const {which} = DATA[cfg.cat];
-  let big, sub = '', verdict = '', hint = '', cap = '';
-  if (phase === 'idle') {
-    big = {hear:`${which} hörst du?`, echo:'Sing nach, was du hörst', sing:'Sing das Intervall ohne Vorlage'}[mode];
-    if (isSing()) hint = S.err || 'Das Mikrofon prüft deine Töne. Nichts wird gespeichert oder verschickt.';
-  } else if (phase === 'ask') {
-    big = mode === 'hear' ? `${which} hörst du?` : `${which} hast du gesungen?`;
-    sub = 'Tippe die Antwort an.';
+  let big = '', sub = '', verdict = '', cap = '';
+  if (phase === 'ask') big = DATA[cfg.cat].ask;
+  else if (phase === 'sing' && mode === 'sing') {
+    big = `${q.item.name[0].toUpperCase()}${q.item.name.slice(1)} ${ARROW[q.dir]}`;
+    sub = S.self ? (q.heard ? 'Getroffen?' : 'Singen, dann Lösung hören') : q.step ? 'Sing den Zielton' : 'Sing den Startton';
+    cap = S.self ? 'Lösung' : 'Lösung (zählt als Hilfe)';
   } else if (phase === 'sing') {
-    if (mode === 'sing') {
-      big = `${q.item.name[0].toUpperCase()}${q.item.name.slice(1)} ${ARROW[q.dir]}`;
-      sub = S.self ? (q.heard ? 'Hast du den Zielton getroffen?' : 'Sing den Startton und den Zielton. Hör dir danach die Lösung an.') : q.step ? 'Sing jetzt den Zielton.' : 'Sing zuerst den Startton.';
-      cap = S.self ? 'Lösung anhören' : 'Lösung anhören (zählt dann als Hilfe)';
-    } else {
-      big = S.self ? 'Sing alle Töne nach' : `Sing Ton ${q.step+1} von ${q.targets.length}`;
-      sub = S.self || !q.step ? 'Beginne mit dem tiefsten. Deine Oktave ist egal.' : 'Der nächsthöhere Ton.';
-    }
-  } else {
-    const nm = named(q.item, q), tones = (q.dir === 'down' ? [...nm.tones].reverse() : nm.tones).join('\u00A0– ');
-    big = cfg.names ? nm.name : q.item.big; sub = `${cfg.cat === 'int' ? `${q.item.name}, ${q.item.semis[1]}\u00A0${q.item.semis[1] === 1 ? 'Halbton' : 'Halbtöne'}` : q.item.small}${cfg.names ? `: ${tones}` : ''}`;
-    verdict = S.solved ? '✓ Richtig' : S.picked === q.item.id ? '✗ Richtig bestimmt, aber nicht alle Töne gesungen'
-      : S.picked ? '✗ Leider falsch' : q.tones.includes('help') && !q.tones.includes('skip') ? 'Getroffen, aber mit Hilfe' : '✗ Nicht getroffen';
-  }
-  $('big').textContent = big; $('sub').textContent = sub; $('hint').textContent = hint; $('hint').hidden = !hint;
-  $('verdict').textContent = verdict; $('verdict').className = S.solved ? 'good' : verdict[0] === '✗' ? 'bad' : '';
-  $('score').textContent = S.total ? `${S.right} von ${S.total} richtig` : '';
-  $('live').textContent = ''; $('live').hidden = !(phase === 'sing' && !S.self || done && mode !== 'sing');
-  $('live').className = done ? 'cmp' : ''; $('ladder').classList.remove('other');
+    big = S.self ? 'Sing nach' : q.step ? 'Nächster Ton' : 'Tiefster Ton'; sub = S.self ? 'Vom tiefsten zum höchsten Ton' : '';
+  } else if (done) verdict = S.solved ? '✓ Richtig' : S.picked === q.item.id ? '✓ Erkannt, aber nicht alles gesungen'
+      : S.picked ? wrong(q) : q.tones.includes('help') && !q.tones.includes('skip') ? 'Mit Hilfe' : '✗ Daneben';
+  $('poster').className = `p${S.color}`;
+  title(big); $('sub').textContent = sub; $('verdict').textContent = verdict; $('live').textContent = $('tip').textContent = '';
+  $('score').textContent = S.total ? `${S.right}/${S.total}` : ''; $('score').setAttribute('aria-label', `${S.right} von ${S.total} richtig`);
 
-  $('steps').hidden = phase !== 'idle';
-  $('steps').replaceChildren(...(phase === 'idle' ? steps().map(t => { const li = document.createElement('li'); li.textContent = t; return li; }) : []));
-  const ladder = done || phase === 'sing' && !S.self;      // nur zeigen, wenn es etwas zu sehen gibt
-  $('ladder').hidden = !ladder; $('stage').classList.toggle('solo', !ladder);
-
-  const showTones = q && isSing() && !S.self && phase !== 'idle';
+  const showTones = isSing() && !S.self;
   $('tones').hidden = !showTones;
   $('tones').replaceChildren(...(showTones ? q.tones.map((t,i) => {
     const li = document.createElement('li'), now = phase === 'sing' && i === q.step;
@@ -476,40 +545,39 @@ function render() {
     li.setAttribute('aria-label', `Ton ${i+1}: ${t === 'ok' ? 'getroffen' : t === 'help' ? 'mit Hilfe' : t === 'skip' ? 'übersprungen' : 'offen'}`);
     return li; }) : []));
 
-  if (done) drawItem(q.item, q); else if (phase === 'sing' && !S.self) drawTuner();
+  const tuner = phase === 'sing' && !S.self;
+  $('voice').hidden = true; document.querySelector('.ring').hidden = !tuner;
+  if (done || learn) drawItem(q.item, q); else if (tuner) drawTuner(); else drawHidden(q.targets.length);
 
-  const M = [], P = [];
-  if (phase === 'idle') {
-    M.push(btn(isSing() ? 'Mit Mikrofon starten' : 'Starten', () => start(false), true));
-    if (isSing()) M.push(btn('Ohne Mikrofon', () => start(true)));
-    if (mode === 'echo') P.push(phonesRow(() => { save(); if (mic.stream) micOff(); }));
-  } else if (done) {
-    M.push(btn('Nächste Aufgabe', async () => { const me = run; await audio(); if (me === run) next(); }, true));
-  } else if (phase === 'sing') {
-    if (mode === 'sing' && S.self && q.heard) M.push(btn('Nicht getroffen', () => finish(false)), btn('Getroffen', () => finish(true)));
-    else if (mode === 'sing') M.push(btn('Startton hören', replay));
-    else if (S.self) M.push(btn('Fertig gesungen', () => { loop(false); hush(); S.phase = 'ask'; render(); }, true));
-    else M.push(btn('Nur diesen Ton hören', help));
+  const M = [];
+  if (done) M.push(btn('Weiter', async () => { const me = run; await audio(); if (me === run) next(); }, true));
+  else if (learn) M.push(btn('Anderer Startton', otherStart));
+  else if (phase === 'sing') {
+    if (mode === 'sing' && S.self && q.heard) M.push(btn('Nein', () => finish(false)), btn('Ja', () => finish(true)));
+    else if (mode === 'sing') M.push(btn('Startton', replay));
+    else if (S.self) M.push(btn('Fertig', () => { loop(false); hush(); S.phase = 'ask'; render(); }, true));
+    else M.push(btn('Ton hören', help));
     if (!S.self) M.push(btn('Überspringen', () => advance('skip')));
   }
-  $('option').replaceChildren(...P); $('option').hidden = !P.length;
   $('more').replaceChildren(...M); $('more').hidden = !M.length;
   $('cap').textContent = cap; $('cap').hidden = !cap;
-  $('pair').replaceChildren(...(q ? [playBtn('sim'), playBtn('seq')] : [])); $('pair').hidden = !q;
+  $('pair').replaceChildren(playBtn('sim'), playBtn('seq'));
 
-  const items = active(), showAns = mode !== 'sing' && (phase === 'ask' || done);
+  const items = learn ? DATA[cfg.cat].items : active(), showAns = mode !== 'sing' && phase !== 'sing';
   $('answers').hidden = !showAns;
-  $('answers').style.gridTemplateColumns = `repeat(${items.length <= 4 ? 2 : 3},minmax(0,1fr))`;
+  const cols = items.length <= 4 ? 2 : 3;
+  $('answers').style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`; $('answers').style.setProperty('--rows', Math.ceil(items.length/cols));
   $('answers').replaceChildren(...(showAns ? items.map(i => {
     const b = document.createElement('button'); b.className = 'ans'; b.dataset.id = i.id;
     let mark = '';
     if (done && i.id === q.item.id) { b.classList.add('good'); mark = '✓ '; }
     else if (done && i.id === S.picked) { b.classList.add('bad'); mark = '✗ '; }
-    b.textContent = mark + i.big;
+    if (learn) b.setAttribute('aria-pressed', i === q.item);
+    b.replaceChildren(...glyphs(mark + i.big));
     if (i.small) { const s = document.createElement('small'); s.textContent = i.small; b.append(s); }
     b.setAttribute('aria-label', i.name + (mark === '✓ ' ? ', richtig' : mark ? ', deine Antwort' : ''));
     b.onclick = () => answer(i.id); return b; }) : []));
-  if (focused) document.querySelector(`#app [data-id="${focused}"]`)?.focus({preventScroll:true});
+  if (focused) document.querySelector(`#task [data-id="${focused}"]`)?.focus({preventScroll:true});
 }
 function welcome() {
   if ($('voices').childElementCount) return;
@@ -518,16 +586,24 @@ function welcome() {
   $('voices').replaceChildren(...voiceRows('', v => { id = v; go.disabled = false; }));
   $('voiceGo').replaceChildren(go);
 }
-function changed() { save(); S.err = ''; if (!isSing() && mic.stream) micOff(); S.right = S.total = 0; reset(); }
+/* Zurück zur Auswahl; das Mikrofon geht dabei aus */
+function leave() { if (mic.stream) micOff(); S.err = ''; reset(); }
+async function togglePhones() {
+  cfg.phones = !cfg.phones; save(); loop(false); hush(); S.q.held = 0; S.q.hist = [];
+  if (cfg.phones && mic.stream) {
+    const me = run, old = mic.stream; await useBuiltInMic(); if (me !== run) return;
+    if (mic.stream !== old) { mic.src?.disconnect(); mic.src = null; micWire(); }
+  }
+  replay(); render();
+}
 
 /* ---------- Einstellungen ---------- */
 function check(type, name, label, note, on, fn) {
   const l = document.createElement('label'), s = document.createElement('span'), e = document.createElement('em'), i = document.createElement('input');
-  s.textContent = label; e.textContent = note; i.type = type; i.name = name; i.checked = on; i.onchange = () => fn(i); l.append(s, e, i); return l;
+  s.append(...glyphs(label)); e.append(...glyphs(note)); i.type = type; i.name = name; i.checked = on; i.onchange = () => fn(i); l.append(s, e, i); return l;
 }
-const phonesRow = after => check('checkbox', 'phones', 'Ich trage Kopfhörer', 'Klang läuft mit', cfg.phones, box => { cfg.phones = box.checked; after(); });
 function group(title, rows, note) {
-  const f = document.createDocumentFragment(), h = document.createElement('h3'), d = document.createElement('div');
+  const f = document.createElement('section'), h = document.createElement('h3'), d = document.createElement('div');
   h.textContent = title; d.className = 'list'; d.setAttribute('role','group'); d.setAttribute('aria-label', title); d.append(...rows); f.append(h, d);
   if (note) { const p = document.createElement('p'); p.className = 'note'; p.textContent = note; f.append(p); }
   return f;
@@ -546,48 +622,60 @@ async function choosePiano(id) {
   note('Wird geladen …');
   await audio();
   const ok = await (loading = loadPiano(id));
-  note(ok ? 'Beim Auswählen hörst du einen Akkord als Probe.' : 'Dieses Klavier konnte nicht geladen werden. Es klingt weiter das bisherige.');
+  note(ok ? '' : 'Laden fehlgeschlagen. Es klingt das bisherige Klavier.');
   if (ok && cfg.piano === id && $('sheet').open && !loopTimer) play([[60,64,67]], {len:2.2});   // läuft der Klang schon, wechselt er beim nächsten Anschlag
 }
 function openSheet() {
-  dirty = false; $('sheetTitle').textContent = 'Einstellungen';
+  dirty = false;
   const B = $('sheetBody'); B.replaceChildren();
-  B.append(group(`Diese ${DATA[cfg.cat].title} übst du`, DATA[cfg.cat].items.map(i => {
+  B.append(group(`${DATA[cfg.cat].title} (${MODES[statMode()]})`, DATA[cfg.cat].items.map(i => {
     const s = stat(i.id);
     return check('checkbox', i.id, cfg.cat === 'int' ? `${i.id}, ${i.name}` : i.id.startsWith('m7') || i.id === 'maj7' ? `${i.big}, ${i.name}` : i.name,
-      s.total ? `${Math.round(100*s.right/s.total)} % von ${s.total}` : '', cfg.on[cfg.cat].includes(i.id), box => {
+      s.total ? `${Math.round(100*s.right/s.total)} % richtig` : '', cfg.on[cfg.cat].includes(i.id), box => {
         const n = toggle(cfg.on[cfg.cat], i.id, box.checked, 2);
         if (!n) { box.checked = true; return; }
         cfg.on[cfg.cat] = n; dirty = true; save(); });
-  }), `Die Prozente zeigen deine Trefferquote bei «${MODES[cfg.mode]}». Was du oft verwechselst, kommt häufiger.`));
-  if (cfg.cat === 'int') B.append(group('Neue Intervalle erklingen zuerst', [['up','Aufwärts'],['down','Abwärts'],['sim','Zusammen']].map(([id,l]) =>
-    check('checkbox', id, l, id === 'sim' ? 'nur Erkennen' : '', cfg.play.includes(id), box => {
-      const n = toggle(cfg.play, id, box.checked, 1); if (!n) { box.checked = true; return; } cfg.play = n; dirty = true; save(); })),
-    'Danach kannst du jederzeit «Zusammen» oder «Nacheinander» antippen.'));
-  if (cfg.mode === 'echo') B.append(group('Nachsingen', [phonesRow(() => { save(); if (mic.stream) micOff(); dirty = true; })],
-    'Ohne Kopfhörer würde das Mikrofon das Klavier statt deiner Stimme hören.'));
-  B.append(group('Lösung', [check('checkbox', 'names', 'Ton- und Akkordnamen', 'z. B. C-Dur', cfg.names, box => {
-    cfg.names = box.checked; save(); if (S.phase === 'done') render(); })]));
-  B.append(group('Deine Stimmlage', voiceRows(cfg.voice, id => { cfg.voice = id; dirty = true; save(); }),
-    'Beim Auswählen hörst du den tiefsten und den höchsten Ton.'));
+  })));
+  B.append(group('Singen', [
+    check('checkbox', 'ding', 'Signal bei Treffer', '', cfg.ding, box => { cfg.ding = box.checked; save(); if (box.checked) audio().then(() => ding(72)); }),
+    check('checkbox', 'phones', 'Ich trage Kopfhörer', 'Klang läuft mit', cfg.phones, box => { cfg.phones = box.checked; dirty = true; save(); }),
+    check('checkbox', 'nomic', 'Ohne Mikrofon', '', cfg.nomic, box => { cfg.nomic = box.checked; dirty = true; save(); })]));
+  const redraw = () => { save(); if (S.phase === 'done' || S.phase === 'learn') render(); };
+  B.append(group('Lösung', [check('checkbox', 'names', 'Ton- und Akkordnamen', '', cfg.names, box => { cfg.names = box.checked; redraw(); })]));
+  B.append(group('Schreibweise', [['de','Deutsch','fis-Moll, H, B'], ['en','Englisch','F♯ minor, B, B♭']].map(([id, l, n]) =>
+    check('radio', 'lang', l, n, cfg.lang === id, () => { cfg.lang = id; redraw(); }))));
+  B.append(group('Stimme', voiceRows(cfg.voice, id => { cfg.voice = id; dirty = true; save(); })));
   B.append(group('Klavier', PIANOS.map(([id,l,n]) =>
-    check('radio', 'piano', l, n, cfg.piano === id, () => choosePiano(id))), 'Beim Auswählen hörst du einen Akkord als Probe.'));
-  B.lastChild.id = 'pianoNote'; B.lastChild.setAttribute('role', 'status');
+    check('radio', 'piano', l, n, cfg.piano === id, () => choosePiano(id)))));
+  const pn = document.createElement('p'); pn.className = 'note'; pn.id = 'pianoNote'; pn.setAttribute('role', 'status'); B.append(pn);
   const r = btn('Fortschritt löschen', () => {
-    if (!r.dataset.sure) { r.dataset.sure = 1; r.textContent = 'Wirklich alles löschen?'; return; }
+    if (!r.dataset.sure) { r.dataset.sure = 1; r.textContent = 'Wirklich löschen?'; return; }
     cfg.stats = {}; S.right = S.total = 0; save(); dirty = true; $('sheet').close(); });
   r.id = 'reset'; B.append(r);
   const c = document.createElement('p'); c.className = 'note';
-  c.innerHTML = 'Klavieraufnahmen, gekürzt, gestimmt und angeglichen: Steinway B aus der <a href="https://github.com/sgossner/VCSL">Versilian Community Sample Library</a> (CC0). '
+  c.innerHTML = 'Das Mikrofon prüft nur deine Töne, nichts wird gespeichert.<br><br>Klaviere, bearbeitet: Steinway B, <a href="https://github.com/sgossner/VCSL">Versilian Community Sample Library</a> (CC0). '
     + 'Yamaha C3: <a href="https://github.com/sfzinstruments/BengtNilsson.HeadroomPiano">Headroom Piano</a> von Bengt Nilsson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. '
     + 'Yamaha C5: <a href="https://archive.org/details/SalamanderGrandPianoV3">Salamander Grand Piano</a> von Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.';
   B.append(c);
   $('sheet').showModal(); $('sheetBody').scrollTop = 0;
 }
+new ResizeObserver(([e]) => $('poster').style.setProperty('--ph', e.contentRect.height + 'px')).observe($('poster'));   // für die Schriftgrösse
 $('gear').onclick = openSheet;
 $('close').onclick = () => $('sheet').close();
-$('sheet').onclick = e => { if (e.target === $('sheet')) $('sheet').close(); };
-$('sheet').onclose = () => { if (dirty) reset(); };
-document.addEventListener('visibilitychange', () => { if (document.hidden && mic.stream) { micOff(); reset(); } });
+$('exit').onclick = leave;
+$('phones').onclick = togglePhones;
+$('sheet').onclose = () => { if (dirty) leave(); };
+/* Tastatur am Computer: Leertaste zusammen, N nacheinander, Enter weiter, Esc zurück. Wer mit Tab navigiert, bedient die Knöpfe wie gewohnt. */
+let tabbing = false;
+document.addEventListener('pointerdown', () => { tabbing = false; });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Tab') tabbing = true;
+  if (S.phase === 'idle' || $('sheet').open || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (tabbing && (e.key === ' ' || e.key === 'Enter')) return;
+  const act = {' ':() => hear('sim'), n:() => hear('seq'), Enter:() => document.querySelector('#more .primary')?.click(), Escape:leave}[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  if (!act) return;
+  e.preventDefault(); document.activeElement?.blur(); act();
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && (mic.stream || loopTimer)) leave(); });
 
 render();
