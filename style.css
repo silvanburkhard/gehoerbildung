@@ -18,7 +18,7 @@ button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulati
 #app{min-height:100dvh;margin:auto;display:flex;flex-direction:column;gap:.75rem;
   padding:calc(.75rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left))}
 header{display:flex;align-items:center;gap:.5rem;min-height:2.75rem}
-#logo,#big,.card b,#welcome h1,.bar h2{font-family:Plakat,Impact,sans-serif;font-weight:900;font-stretch:62%;line-height:.88;letter-spacing:-.01em}
+#logo,#big,.card b,#welcome h1,.bar h2,.body h3{font-family:Plakat,Impact,sans-serif;font-weight:900;font-stretch:62%;line-height:.88;letter-spacing:-.01em}
 #logo{font-size:2.25rem;flex:1}
 #score{flex:1;font-weight:700;font-size:1.25rem;padding-left:.25rem}
 .round{flex:none;width:2.75rem;height:2.75rem;border-radius:50%;background:var(--grey);display:grid;place-items:center}
@@ -123,7 +123,7 @@ dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0 auto;pad
 .bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;background:var(--black);padding:calc(.75rem + env(safe-area-inset-top)) 1rem .75rem}
 .bar h2{font-size:2.25rem}
 .body{padding:0 1rem calc(1.5rem + env(safe-area-inset-bottom))}
-.body h3{font-size:1.0625rem;margin:1.75rem 0 .25rem}
+.body h3{font-size:1.625rem;margin:1.25rem 0 0}
 .list label{display:flex;align-items:center;gap:.75rem;min-height:3rem;cursor:pointer}
 .list label>span{flex:1;font-size:1.1875rem} .list em{font-style:normal;color:var(--muted);font-size:.9375rem}
 .list input{appearance:none;-webkit-appearance:none;flex:none;width:1.625rem;height:1.625rem;border-radius:50%;background:var(--grey);display:grid;place-items:center;cursor:pointer}
@@ -132,7 +132,17 @@ dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0 auto;pad
 .note{color:var(--muted);font-size:.875rem;margin-top:.5rem}
 .note:empty{display:none}
 .note a{color:var(--white)}
-#again,#reset{width:100%;margin:2rem 0 0} #reset{margin:.5rem 0 1rem;color:var(--bad)}
+/* Einstellungen: jede Zeile gleich hoch, eine Linie trennt sie */
+.body .list>*{border-bottom:1px solid var(--grey)} .body .list>:last-child{border:0}
+.list summary,.list .item{display:flex;align-items:center;gap:.75rem;width:100%;min-height:3.25rem;font-size:1.1875rem;text-align:left;cursor:pointer;list-style:none}
+.list summary::-webkit-details-marker{display:none} .list summary span{flex:1}
+.list summary::after{content:"";flex:none;width:.5rem;height:.5rem;margin:0 .35rem;border:solid var(--muted);border-width:0 .15rem .15rem 0;transform:rotate(45deg);transition:transform .2s}
+.list details[open] summary::after{transform:translateY(.2rem) rotate(225deg)} .list details[open] summary{font-weight:700}
+.list details[open]{padding-bottom:.75rem} .list details label{padding-left:1rem} .list details label>span{font-size:1.0625rem}
+.list .switch{width:2.875rem;border-radius:1rem;transition:background .2s}
+.list .switch::after,.list .switch:checked::after{content:"";width:1.125rem;height:1.125rem;border:0;border-radius:50%;background:var(--muted);transform:translateX(-.625rem);transition:transform .2s}
+.list .switch:checked::after{background:var(--black);transform:translateX(.625rem)}
+#reset{color:var(--bad)}
 @media (max-height:40rem){#app{gap:.5rem;padding-bottom:calc(.5rem + env(safe-area-inset-bottom))}#task,#controls{gap:.375rem}#poster{min-height:12.5rem;padding:.75rem}#art{--d:2.75rem;min-height:6.5rem;margin-top:.25rem}.disc{font-size:1rem}.ans{min-height:2.75rem}.btn{min-height:2.75rem}}
 
 /* Breite Bildschirme: Plakate nebeneinander, bei der Aufgabe Plakat links und Bedienung rechts */
@@ -165,8 +175,7 @@ dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0 auto;pad
   #welcome h1{grid-row:1/4;font-size:min(15vw,34vh);margin:0;padding:0;align-self:center}
 
   .bar{padding:max(clamp(.75rem,2.2vh,1.75rem),env(safe-area-inset-top)) max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-right)) clamp(.75rem,2.2vh,1.75rem) max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-left))}
-  .body{columns:20rem;column-gap:4rem;padding:0 max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-right)) calc(1rem + max(1rem,env(safe-area-inset-bottom))) max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-left))} .body section{break-inside:avoid;padding-bottom:1.75rem} .body h3{margin-top:0}
-  #again{margin:0}
+  .body{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));align-items:start;column-gap:4rem;padding:0 max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-right)) calc(1rem + max(1rem,env(safe-area-inset-bottom))) max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-left))} .body section{padding-bottom:1.75rem} .body h3{margin-top:0}
 }
 /* Viel Platz in beide Richtungen: auch Scheiben und Knöpfe wachsen mit */
 @media (min-width:56rem) and (min-height:38rem){

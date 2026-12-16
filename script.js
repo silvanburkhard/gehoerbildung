@@ -659,9 +659,15 @@ function check(type, name, label, note, on, fn) {
 }
 function group(title, rows) {
   const f = document.createElement('section'), h = document.createElement('h3'), d = document.createElement('div');
-  h.textContent = title; d.className = 'list'; d.setAttribute('role','group'); d.setAttribute('aria-label', title); d.append(...rows); f.append(h, d);
-  return f;
+  h.textContent = title; d.className = 'list'; d.setAttribute('role','group'); d.setAttribute('aria-label', title); d.append(...rows); f.append(h, d); return f;
 }
+/* Aufklappbare Zeile: zugeklappt zeigt sie, was gerade gewählt ist */
+function fold(title, value, rows) {
+  const d = document.createElement('details'), s = document.createElement('summary'), t = document.createElement('span'), e = document.createElement('em');
+  const update = () => { e.textContent = value(); };
+  t.textContent = title; s.append(t, e); d.append(s, ...rows); d.addEventListener('change', update); update(); return d;
+}
+const flip = (...args) => { const l = check('checkbox', ...args); l.lastChild.className = 'switch'; l.lastChild.setAttribute('role', 'switch'); return l; };
 const toggle = (list, id, on, min) => { const n = on ? [...list, id] : list.filter(x => x !== id); return n.length < min ? null : n; };
 /* Auswahl der Stimmlage, mit tiefstem und höchstem Ton als Probe */
 const voiceRows = (current, pick) => VOICES.map(([id, name, note, from, to]) => check('radio', 'voice', name, note, current === id, async () => {
@@ -682,37 +688,40 @@ async function choosePiano(id) {
 }
 function openSheet() {
   dirty = false;
-  const B = $('sheetBody'); B.replaceChildren();
-  B.append(group(`${DATA[cfg.cat].title} (${MODES[statMode()]})`, DATA[cfg.cat].items.map(i => {
+  const items = DATA[cfg.cat].items, redraw = () => { save(); if (S.phase === 'done' || S.phase === 'learn') render(); };
+  let few = false;               // letzter Klang liess sich nicht abwählen
+  const choice = fold(DATA[cfg.cat].title, () => few ? 'mindestens 2' : `${cfg.on[cfg.cat].length} von ${items.length}`, items.map(i => {
     const s = stat(i.id);
     return check('checkbox', i.id, cfg.cat === 'int' ? `${i.id}, ${i.name}` : i.id.startsWith('m7') || i.id === 'maj7' ? `${i.big}, ${i.name}` : i.name,
       s.total ? `${Math.round(100*s.right/s.total)} % richtig` : '', cfg.on[cfg.cat].includes(i.id), box => {
         const n = toggle(cfg.on[cfg.cat], i.id, box.checked, 2);
-        if (!n) { box.checked = true; return; }
+        few = !n; if (few) { box.checked = true; return; }
         cfg.on[cfg.cat] = n; dirty = true; save(); });
-  })));
-  B.append(group('Singen', [
-    check('checkbox', 'ding', 'Signal bei Treffer', '', cfg.ding, box => { cfg.ding = box.checked; save(); if (box.checked) audio().then(() => ding(72)); }),
-    check('checkbox', 'phones', 'Ich trage Kopfhörer', 'Klang läuft mit', cfg.phones, box => { cfg.phones = box.checked; dirty = true; save(); }),
-    check('checkbox', 'nomic', 'Ohne Mikrofon', '', cfg.nomic, box => { cfg.nomic = box.checked; dirty = true; save(); })]));
-  const redraw = () => { save(); if (S.phase === 'done' || S.phase === 'learn') render(); };
-  B.append(group('Lösung', [check('checkbox', 'names', 'Ton- und Akkordnamen', '', cfg.names, box => { cfg.names = box.checked; redraw(); })]));
-  B.append(group('Schreibweise', [['de','Deutsch','fis-Moll, H, B'], ['en','Englisch','F♯ minor, B, B♭']].map(([id, l, n]) =>
-    check('radio', 'lang', l, n, cfg.lang === id, () => { cfg.lang = id; redraw(); }))));
-  B.append(group('Stimme', voiceRows(cfg.voice, id => { cfg.voice = id; dirty = true; save(); })));
-  B.append(group('Klavier', PIANOS.map(([id,l,n]) =>
-    check('radio', 'piano', l, n, cfg.piano === id, () => choosePiano(id)))));
-  const pn = document.createElement('p'); pn.className = 'note'; pn.id = 'pianoNote'; pn.setAttribute('role', 'status'); B.append(pn);
-  const t = btn('Tutorial ansehen', () => { dirty = false; $('sheet').close(); leave(); tour(0); }); t.id = 'again'; B.append(t);
+  }));
+  const pn = document.createElement('p'); pn.className = 'note'; pn.id = 'pianoNote'; pn.setAttribute('role', 'status');
+  const piano = fold('Klavier', () => PIANOS.find(p => p[0] === cfg.piano).slice(1).join(', '),
+    [...PIANOS.map(([id,l,n]) => check('radio', 'piano', l, n, cfg.piano === id, () => choosePiano(id))), pn]);
+  const spelling = fold('Schreibweise', () => cfg.lang === 'de' ? 'Deutsch' : 'Englisch', [['de','Deutsch','fis-Moll, H, B'], ['en','Englisch','F♯ minor, B, B♭']].map(([id, l, n]) =>
+    check('radio', 'lang', l, n, cfg.lang === id, () => { cfg.lang = id; redraw(); })));
+
+  const t = btn('Tutorial ansehen', () => { dirty = false; $('sheet').close(); leave(); tour(0); }); t.id = 'again'; t.className = 'item';
   const r = btn('Fortschritt löschen', () => {
     if (!r.dataset.sure) { r.dataset.sure = 1; r.textContent = 'Wirklich löschen?'; return; }
     cfg.stats = {}; S.right = S.total = 0; save(); dirty = true; $('sheet').close(); });
-  r.id = 'reset'; B.append(r);
+  r.id = 'reset'; r.className = 'item';
   const c = document.createElement('p'); c.className = 'note';
   c.innerHTML = 'Das Mikrofon prüft nur deine Töne, nichts wird gespeichert.<br><br>Klaviere, bearbeitet: Steinway B, <a href="https://github.com/sgossner/VCSL">Versilian Community Sample Library</a> (CC0). '
     + 'Yamaha C3: <a href="https://github.com/sfzinstruments/BengtNilsson.HeadroomPiano">Headroom Piano</a> von Bengt Nilsson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. '
     + 'Yamaha C5: <a href="https://archive.org/details/SalamanderGrandPianoV3">Salamander Grand Piano</a> von Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.';
-  B.append(c);
+
+  $('sheetBody').replaceChildren(
+    group('Üben', [choice, piano, flip('names', 'Ton- und Akkordnamen', '', cfg.names, box => { cfg.names = box.checked; redraw(); }), spelling]),
+    group('Singen', [
+      fold('Stimme', () => voice()[1], voiceRows(cfg.voice, id => { cfg.voice = id; dirty = true; save(); })),
+      flip('phones', 'Ich trage Kopfhörer', 'Klang läuft mit', cfg.phones, box => { cfg.phones = box.checked; dirty = true; save(); }),
+      flip('ding', 'Signal bei Treffer', '', cfg.ding, box => { cfg.ding = box.checked; save(); if (box.checked) audio().then(() => ding(72)); }),
+      flip('nomic', 'Ohne Mikrofon', '', cfg.nomic, box => { cfg.nomic = box.checked; dirty = true; save(); })]),
+    group('Mehr', [t, fold('Datenschutz und Quellen', () => '', [c]), r]));
   $('sheet').showModal();
 }
 new ResizeObserver(([e]) => $('poster').style.setProperty('--ph', e.contentRect.height + 'px')).observe($('poster'));   // für die Schriftgrösse
