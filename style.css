@@ -119,7 +119,8 @@ dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0 auto;pad
 #spot{position:absolute;border-radius:1.75rem;box-shadow:0 0 0 3px var(--white),0 0 0 200vmax rgb(0 0 0/.75);transition:all .3s ease-out}
 #hint{position:absolute;width:min(24rem,calc(100% - 2rem));border-radius:.375rem;background:var(--a);color:var(--b);padding:1rem}
 #hint h2{font-family:Plakat,Impact,sans-serif;font-weight:900;font-stretch:62%;line-height:1;font-size:2.75rem}
-#hint p{font-weight:700;margin:.5rem 0 1rem} #hint small{float:right;font-size:1rem;font-weight:700} #hint .btn{color:var(--white)} #hint .btn.primary{color:var(--black)}
+#hint p{font-weight:700;margin:.5rem 0 1rem} #hint small{float:right;font-size:1rem;font-weight:700} @media (max-height:24rem){#hint{padding:.75rem} #hint h2{font-size:1.75rem} #hint p{margin:.25rem 0 .5rem;line-height:1.2}}
+#hint .btn{color:var(--white)} #hint .btn.primary{color:var(--black)}
 /* Impressum und Datenschutz */
 #legal{max-width:42rem;margin:0 auto;padding:calc(1rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right)) calc(2rem + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left));line-height:1.5}
 #legal h1{font-family:Plakat,Impact,sans-serif;font-weight:900;font-stretch:62%;line-height:1;font-size:2.75rem;margin:2.25rem 0 .75rem} #legal h2{font-size:1.1875rem;margin:1.25rem 0 .25rem}

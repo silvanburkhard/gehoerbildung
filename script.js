@@ -140,9 +140,9 @@ function fetchPiano(id) {
     document.head.append(s); });
 }
 /* Schlägt das Laden fehl, bleibt der bisherige Klang (am Anfang der künstliche). Liefert, ob das gewählte Klavier spielt. */
-let pending = 0;         // wie viele Klaviere gerade laden
-async function loadPiano(id = cfg.piano) {
-  pending++;
+const busy = {};         // lädt gerade: nicht doppelt beginnen
+const loadPiano = (id = cfg.piano) => busy[id] ||= decodePiano(id).finally(() => { delete busy[id]; });
+async function decodePiano(id) {
   try {
     await fetchPiano(id);
     const p = await Promise.all(Object.entries(KLAVIERE[id]).map(async ([m, b64]) =>
@@ -150,7 +150,6 @@ async function loadPiano(id = cfg.piano) {
     if (id === cfg.piano) piano = p;   // inzwischen anders gewählt? Dann verwerfen.
     return true;
   } catch { return false; }
-  finally { pending--; }
 }
 /* Höchstens 8 Sekunden warten, danach geht es mit dem bisherigen Klang los. Das Klavier übernimmt, sobald es geladen ist. */
 const patient = p => Promise.race([p, new Promise(ok => setTimeout(ok, 8000))]);
@@ -213,7 +212,7 @@ function mark(kind, ms) {
 /* ---------- Mikrofon ---------- */
 const mic = {stream:null, src:null, an:null, buf:null};
 const MIC = {echoCancellation:false, noiseSuppression:false, autoGainControl:false};
-function useMic(s) { mic.stream = s; s.getAudioTracks()[0].onended = () => { if (mic.stream === s) leave(); }; }
+function useMic(s) { mic.stream = s; s.getAudioTracks()[0].onended = () => { if (mic.stream !== s) return; leave(); S.err = 'Das Mikrofon wurde getrennt.'; render(); }; }
 async function micOn() {
   if (mic.stream) return;
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('insecure');
@@ -304,7 +303,7 @@ async function start(self) {
     }
     if (me !== run) return;
   }
-  if (ctx && !piano && !pending) loading = patient(loadPiano());      // beim letzten Mal fehlgeschlagen: nochmals versuchen
+  if (ctx && !piano && !busy[cfg.piano]) loading = patient(loadPiano());      // beim letzten Mal fehlgeschlagen: nochmals versuchen
   await audio();
   if (me !== run) return;
   if (isSing() && !self) micWire();
@@ -362,6 +361,7 @@ async function hear(kind) {
 
 function listen(now, dt) {
   const q = S.q; if (S.phase !== 'sing' || !mic.an) return;
+  if ($('sheet').open) { q.held = 0; q.hist = []; return; }      // in den Einstellungen zählt nichts
   if (now < q.hitTo) return showVoice(null, 'Getroffen!');      // das eigene Signal nicht mithören
   if (now < (phones() ? S.q.deafTo : quietAt)) { q.held = 0; q.hist = []; return showVoice(null, 'Hör zu …'); }
   mic.an.getFloatTimeDomainData(mic.buf);
@@ -613,7 +613,7 @@ function drawTour() {
   title(big); $('sub').textContent = text; $('verdict').textContent = $('tip').textContent = $('live').textContent = '';
   $('score').textContent = `${step+1}/${TOUR.length}`; $('score').setAttribute('aria-label', `Schritt ${step+1} von ${TOUR.length}`);
   $('voice').hidden = document.querySelector('.ring').hidden = step !== 2; $('voice').className = ''; $('voice').style.bottom = '';
-  $('more').replaceChildren(...tourButtons()); $('more').hidden = false;
+  $('more').replaceChildren(...tourButtons()); $('more').hidden = false; if (tabbing) $('more').lastChild.focus({preventScroll:true});
   $('pair').replaceChildren(playBtn('sim'), playBtn('seq')); $('pair').hidden = step === 2;
   $('answers').hidden = step !== 0; $('answers').style.gridTemplateColumns = 'repeat(3,minmax(0,1fr))'; $('answers').style.setProperty('--rows', 1);
   $('answers').replaceChildren(...['k3','g3','r5'].map(id => { const b = btn(id, () => tour(1)), n = document.createElement('small'); n.textContent = find('int', id).name; b.append(n); b.className = 'ans'; return b; }));      // das nächste Plakat zeigt die Lösung
@@ -627,9 +627,12 @@ function drawGuide() {
   hint.className = `p${color}`; hint.replaceChildren(n, h, p, row);
   if (!$('guide').open) $('guide').showModal();
   scrollTo(0, 0);
-  const r = document.querySelector(where).getBoundingClientRect(), gap = 6, box = {left:r.left-gap, top:r.top-gap, width:r.width+2*gap, height:r.height+2*gap};
+  const gap = 6, W = innerWidth, H = innerHeight, w = hint.offsetWidth, tall = hint.offsetHeight, place = () => document.querySelector(where).getBoundingClientRect();
+  let r = place();
+  if (r.bottom + tall + 28 > H && r.right + w + 36 > W) { scrollTo(0, r.top - 14); r = place(); }      // weder darunter noch daneben Platz: gezeigte Stelle nach oben
+  const box = {left:r.left-gap, top:r.top-gap, width:r.width+2*gap, height:r.height+2*gap};
   for (const k in box) $('spot').style[k] = box[k] + 'px';
-  const W = innerWidth, H = innerHeight, w = hint.offsetWidth, tall = hint.offsetHeight, below = r.bottom + 2*gap + 8, fits = below + tall <= H - 8;
+  const below = r.bottom + 2*gap + 8, fits = below + tall <= H - 8;
   hint.style.left = Math.max(16, Math.min(W - w - 16, fits ? r.left : r.right + 2*gap + 8)) + 'px';
   hint.style.top = Math.max(8, Math.min(H - tall - 8, fits ? below : r.top)) + 'px';
   row.lastChild.focus({preventScroll:true});
@@ -637,12 +640,12 @@ function drawGuide() {
 function welcome() {
   if ($('voices').childElementCount) return;
   let id = '';
-  const go = btn('Weiter', () => { run++; cfg.voice = id; save(); if (ctx) hush(); render(); }, true); go.disabled = true;
+  const go = btn('Weiter', () => { run++; cfg.voice = id; save(); if (ctx) hush(); location.replace('#'); render(); }, true); go.disabled = true;
   $('voices').replaceChildren(...voiceRows('', v => { id = v; go.disabled = false; }));
   $('voiceGo').replaceChildren(go);
 }
 /* Zurück zur Auswahl; das Mikrofon geht dabei aus */
-function leave() { if (mic.stream) micOff(); S.err = ''; reset(); }
+function leave() { if (S.phase === 'tour' && !cfg.voice) location.replace('#start'); if (mic.stream) micOff(); S.err = ''; reset(); }
 async function togglePhones() {
   cfg.phones = !cfg.phones; save(); loop(false); hush(); S.q.held = 0; S.q.hist = [];
   if (cfg.phones && mic.stream) {
@@ -680,9 +683,8 @@ async function choosePiano(id) {
   cfg.piano = id; save();
   const note = t => { if (cfg.piano === id) $('pianoNote').textContent = t; };
   note('Wird geladen …');
-  await audio();
-  const p = loadPiano(id); loading = patient(p);
-  const ok = await p;
+  const on = audio(), p = loadPiano(id); loading = patient(p);
+  await on; const ok = await p;
   note(ok ? '' : 'Laden fehlgeschlagen. Es klingt das bisherige Klavier.');
   if (ok && cfg.piano === id && $('sheet').open && !loopTimer) play([[60,64,67]], {len:2.2});   // läuft der Klang schon, wechselt er beim nächsten Anschlag
 }
@@ -737,10 +739,11 @@ document.addEventListener('keydown', e => {
   if (S.phase === 'idle' || $('sheet').open || $('guide').open || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   if (tabbing && (e.key === ' ' || e.key === 'Enter')) return;
   const act = {' ':() => hear('sim'), n:() => hear('seq'), Enter:() => document.querySelector('#more .primary')?.click(), Escape:leave}[e.key.length === 1 ? e.key.toLowerCase() : e.key];
-  if (!act) return;
+  if (!act || $('pair').hidden && ' n'.includes(e.key.toLowerCase())) return;      // ohne Abspielknöpfe auch keine Tasten dafür
   e.preventDefault(); document.activeElement?.blur(); act();
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && (mic.stream || loopTimer)) leave(); });
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });      // nach «Alle Daten löschen» nichts Altes aus dem Speicher holen
-
-if (cfg.voice) render(); else tour(0);
+/* #start: Tutorial schon gesehen, aber noch keine Stimme gewählt (zum Beispiel zurück vom Datenschutz). Danach weg damit, sonst fehlt es beim Teilen der Adresse. */
+if (cfg.voice && location.hash) location.replace('#');
+if (cfg.voice || location.hash === '#start') render(); else tour(0);
