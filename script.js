@@ -709,10 +709,7 @@ function openSheet() {
     if (!r.dataset.sure) { r.dataset.sure = 1; r.textContent = 'Wirklich löschen?'; return; }
     cfg.stats = {}; S.right = S.total = 0; save(); dirty = true; $('sheet').close(); });
   r.id = 'reset'; r.className = 'item';
-  const c = document.createElement('p'); c.className = 'note';
-  c.innerHTML = 'Das Mikrofon prüft nur deine Töne, nichts wird gespeichert.<br><br>Klaviere, bearbeitet: Steinway B, <a href="https://github.com/sgossner/VCSL">Versilian Community Sample Library</a> (CC0). '
-    + 'Yamaha C3: <a href="https://github.com/sfzinstruments/BengtNilsson.HeadroomPiano">Headroom Piano</a> von Bengt Nilsson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. '
-    + 'Yamaha C5: <a href="https://archive.org/details/SalamanderGrandPianoV3">Salamander Grand Piano</a> von Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.';
+  const l = document.createElement('a'); l.className = 'item'; l.href = 'rechtliches.html'; l.textContent = 'Impressum, Datenschutz, Quellen';
 
   $('sheetBody').replaceChildren(
     group('Üben', [choice, piano, flip('names', 'Ton- und Akkordnamen', '', cfg.names, box => { cfg.names = box.checked; redraw(); }), spelling]),
@@ -721,7 +718,7 @@ function openSheet() {
       flip('phones', 'Ich trage Kopfhörer', 'Klang läuft mit', cfg.phones, box => { cfg.phones = box.checked; dirty = true; save(); }),
       flip('ding', 'Signal bei Treffer', '', cfg.ding, box => { cfg.ding = box.checked; save(); if (box.checked) audio().then(() => ding(72)); }),
       flip('nomic', 'Ohne Mikrofon', '', cfg.nomic, box => { cfg.nomic = box.checked; dirty = true; save(); })]),
-    group('Mehr', [t, fold('Datenschutz und Quellen', () => '', [c]), r]));
+    group('Mehr', [t, l, r]));
   $('sheet').showModal();
 }
 new ResizeObserver(([e]) => $('poster').style.setProperty('--ph', e.contentRect.height + 'px')).observe($('poster'));   // für die Schriftgrösse
@@ -744,5 +741,6 @@ document.addEventListener('keydown', e => {
   e.preventDefault(); document.activeElement?.blur(); act();
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && (mic.stream || loopTimer)) leave(); });
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });      // nach «Alle Daten löschen» nichts Altes aus dem Speicher holen
 
 if (cfg.voice) render(); else tour(0);

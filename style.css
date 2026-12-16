@@ -120,6 +120,11 @@ dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0 auto;pad
 #hint{position:absolute;width:min(24rem,calc(100% - 2rem));border-radius:.375rem;background:var(--a);color:var(--b);padding:1rem}
 #hint h2{font-family:Plakat,Impact,sans-serif;font-weight:900;font-stretch:62%;line-height:1;font-size:2.75rem}
 #hint p{font-weight:700;margin:.5rem 0 1rem} #hint small{float:right;font-size:1rem;font-weight:700} #hint .btn{color:var(--white)} #hint .btn.primary{color:var(--black)}
+/* Impressum und Datenschutz */
+#legal{max-width:42rem;margin:0 auto;padding:calc(1rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right)) calc(2rem + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left));line-height:1.5}
+#legal h1{font-family:Plakat,Impact,sans-serif;font-weight:900;font-stretch:62%;line-height:1;font-size:2.75rem;margin:2.25rem 0 .75rem} #legal h2{font-size:1.1875rem;margin:1.25rem 0 .25rem}
+#legal p,#legal ul{margin:0 0 .75rem} #legal ul{padding-left:1.25rem} #legal a:not(.btn){color:var(--white);overflow-wrap:anywhere} #legal .btn{display:inline-flex;color:var(--white);padding:0 1.25rem;text-decoration:none}
+#legal #wipe{color:var(--bad)}
 .bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;background:var(--black);padding:calc(.75rem + env(safe-area-inset-top)) 1rem .75rem}
 .bar h2{font-size:2.25rem}
 .body{padding:0 1rem calc(1.5rem + env(safe-area-inset-bottom))}
@@ -134,7 +139,7 @@ dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0 auto;pad
 .note a{color:var(--white)}
 /* Einstellungen: jede Zeile gleich hoch, eine Linie trennt sie */
 .body .list>*{border-bottom:1px solid var(--grey)} .body .list>:last-child{border:0}
-.list summary,.list .item{display:flex;align-items:center;gap:.75rem;width:100%;min-height:3.25rem;font-size:1.1875rem;text-align:left;cursor:pointer;list-style:none}
+.list summary,.list .item{display:flex;color:inherit;text-decoration:none;align-items:center;gap:.75rem;width:100%;min-height:3.25rem;font-size:1.1875rem;text-align:left;cursor:pointer;list-style:none}
 .list summary::-webkit-details-marker{display:none} .list summary span{flex:1}
 .list summary::after{content:"";flex:none;width:.5rem;height:.5rem;margin:0 .35rem;border:solid var(--muted);border-width:0 .15rem .15rem 0;transform:rotate(45deg);transition:transform .2s}
 .list details[open] summary::after{transform:translateY(.2rem) rotate(225deg)} .list details[open] summary{font-weight:700}
@@ -142,8 +147,8 @@ dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0 auto;pad
 .list .switch{width:2.875rem;border-radius:1rem;transition:background .2s}
 .list .switch::after,.list .switch:checked::after{content:"";width:1.125rem;height:1.125rem;border:0;border-radius:50%;background:var(--muted);transform:translateX(-.625rem);transition:transform .2s}
 .list .switch:checked::after{background:var(--black);transform:translateX(.625rem)}
-#reset{color:var(--bad)}
-@media (max-height:40rem){#app{gap:.5rem;padding-bottom:calc(.5rem + env(safe-area-inset-bottom))}#task,#controls{gap:.375rem}#poster{min-height:12.5rem;padding:.75rem}#art{--d:2.75rem;min-height:6.5rem;margin-top:.25rem}.disc{font-size:1rem}.ans{min-height:2.75rem}.btn{min-height:2.75rem}}
+.list #reset{color:var(--bad)}
+@media (max-height:40rem){#welcome{gap:.75rem}#welcome h1{font-size:3.25rem;padding-top:.5rem}#app{gap:.5rem;padding-bottom:calc(.5rem + env(safe-area-inset-bottom))}#task,#controls{gap:.375rem}#poster{min-height:12.5rem;padding:.75rem}#art{--d:2.75rem;min-height:6.5rem;margin-top:.25rem}.disc{font-size:1rem}.ans{min-height:2.75rem}.btn{min-height:2.75rem}}
 
 /* Breite Bildschirme: Plakate nebeneinander, bei der Aufgabe Plakat links und Bedienung rechts */
 @media (min-width:56rem),(min-width:40rem) and (orientation:landscape){
@@ -172,7 +177,7 @@ dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0 auto;pad
   #task:has(#answers[hidden]) #controls:has(#pair[hidden]) #more{grid-column:1/-1}
 
   #welcome{display:grid;grid-template-columns:1fr minmax(20rem,32rem);align-content:center;column-gap:4vw}
-  #welcome h1{grid-row:1/4;font-size:min(15vw,34vh);margin:0;padding:0;align-self:center}
+  #welcome h1{grid-row:1/5;font-size:min(15vw,34vh);margin:0;padding:0;align-self:center}
 
   .bar{padding:max(clamp(.75rem,2.2vh,1.75rem),env(safe-area-inset-top)) max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-right)) clamp(.75rem,2.2vh,1.75rem) max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-left))}
   .body{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));align-items:start;column-gap:4rem;padding:0 max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-right)) calc(1rem + max(1rem,env(safe-area-inset-bottom))) max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-left))} .body section{padding-bottom:1.75rem} .body h3{margin-top:0}

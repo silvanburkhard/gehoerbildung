@@ -18,6 +18,7 @@ Die Knöpfe «Zusammen» und «Nacheinander» spielen die Töne gleichzeitig ode
 | `index.html` | Aufbau der Seite |
 | `style.css` | Gestaltung |
 | `script.js` | Übungen, Ton, Mikrofon, Einstellungen |
+| `rechtliches.html` | Impressum, Datenschutz und Quellen |
 | `test.html` | Prüft Notennamen, Tonhöhen-Erkennung und die Bewertung beim Singen, nach Änderungen an `script.js` im Browser öffnen |
 | `klaviere/` | Vier Klaviere als Daten (nicht von Hand bearbeiten) |
 | `schriften/` | Archivo und Familjen Grotesk, lokal eingebunden |
@@ -45,7 +46,7 @@ Lokal mit Server, im Ordner ausführen und danach http://localhost:8000 öffnen:
 
 ## Hochladen
 
-Vor jedem Hochladen die Zahl hinter `?v=` in `index.html` erhöhen (zweimal). Sonst mischt der Browser bis zu 10 Minuten lang alte und neue Dateien.
+Vor jedem Hochladen die Zahl hinter `?v=` erhöhen: zweimal in `index.html`, einmal in `rechtliches.html`. Sonst mischt der Browser bis zu 10 Minuten lang alte und neue Dateien.
 
 ## Schriften
 

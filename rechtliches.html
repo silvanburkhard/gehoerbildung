@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex">
+<title>Impressum und Datenschutz – Gehörbildung</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=6">
+</head>
+<body>
+<main id="legal">
+  <a class="btn" href="index.html">Zurück zur App</a>
+
+  <h1>Impressum</h1>
+  <p>Verantwortlich für diese Webseite:<br>Silvan Burkhard, Schweiz<br><a href="mailto:burkhard.silvan.timon@gmail.com">burkhard.silvan.timon@gmail.com</a></p>
+  <p>«Gehörbildung» ist ein privates, kostenloses Projekt ohne Werbung und ohne Verkauf.</p>
+
+  <h1>Datenschutz</h1>
+  <h2>Mikrofon</h2>
+  <p>Beim Singen misst die App die Tonhöhe deiner Stimme. Das geschieht nur auf deinem Gerät. Die App nimmt nichts auf und sendet nichts weiter. Du kannst das Mikrofon im Browser sperren und in den Einstellungen «Ohne Mikrofon» wählen.</p>
+  <h2>Speicher auf deinem Gerät</h2>
+  <p>Die App merkt sich deine Einstellungen und deinen Fortschritt im Speicher deines Browsers (localStorage), damit du beim nächsten Mal weitermachen kannst. Diese Daten bleiben auf deinem Gerät, ich sehe sie nicht. Es gibt keine Cookies, keine Statistik und kein Tracking.</p>
+  <p>Möchtest du das nicht, kannst du die Daten hier löschen. Damit gar nichts gespeichert bleibt, öffne die App in einem privaten Fenster oder sperre den Speicher im Browser. Die App funktioniert auch dann.</p>
+  <p><button class="btn" id="wipe">Alle Daten löschen</button> <span id="done" role="status"></span></p>
+  <h2>Aufruf der Webseite</h2>
+  <p>Die Webseite liegt bei GitHub Pages, einem Dienst der GitHub, Inc. in den USA. Beim Aufruf erhält GitHub technische Daten, vor allem deine IP-Adresse. GitHub speichert sie aus Sicherheitsgründen. Ich habe darauf keinen Zugriff.</p>
+  <p>Deine IP-Adresse gelangt dabei in die USA und möglicherweise in weitere Länder, in denen GitHub Daten bearbeitet. GitHub ist nach eigenen Angaben nach dem Swiss-U.S. Data Privacy Framework zertifiziert. Mehr dazu steht in der <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement">Datenschutzerklärung von GitHub</a>.</p>
+  <h2>E-Mail</h2>
+  <p>Schreibst du mir, verwende ich deine Adresse und deine Nachricht nur für die Antwort. Mein Postfach liegt bei Google (Gmail), auch dort können Daten in die USA gelangen.</p>
+  <h2>Deine Rechte</h2>
+  <p>Du kannst mich fragen, welche Daten ich über dich bearbeite, und verlangen, dass ich sie berichtige oder lösche. Eine E-Mail genügt. Du kannst dich auch an den <a href="https://www.edoeb.admin.ch">Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB)</a> wenden.</p>
+
+  <h1>Quellen</h1>
+  <h2>Klaviere</h2>
+  <p>Alle Aufnahmen sind bearbeitet: gekürzt, gestimmt und in der Lautstärke angeglichen.</p>
+  <ul>
+    <li>Steinway B: <a href="https://github.com/sgossner/VCSL">Versilian Community Sample Library</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a></li>
+    <li>Yamaha C3: <a href="https://github.com/sfzinstruments/BengtNilsson.HeadroomPiano">Headroom Piano</a> von Bengt Nilsson, SFZ-Fassung von kinwie, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></li>
+    <li>Yamaha C5: <a href="https://archive.org/details/SalamanderGrandPianoV3">Salamander Grand Piano V3</a> von Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></li>
+  </ul>
+  <h2>Schriften</h2>
+  <p>Archivo (<a href="schriften/OFL-archivo.txt">Lizenz</a>) und Familjen Grotesk (<a href="schriften/OFL-familjengrotesk.txt">Lizenz</a>), beide unter der SIL Open Font License 1.1.</p>
+
+  <h1>Haftung</h1>
+  <p>Ich prüfe die Inhalte sorgfältig, kann aber nicht garantieren, dass alles fehlerfrei ist oder die Webseite immer läuft. Für verlinkte Webseiten sind deren Betreiber verantwortlich.</p>
+  <p class="note">Stand: 16. Dezember 2026</p>
+</main>
+<script>
+  document.getElementById('wipe').onclick = () => {
+    try { localStorage.removeItem('gehoer'); } catch {}
+    document.getElementById('done').textContent = 'Gelöscht.';
+  };
+</script>
+</body>
+</html>
