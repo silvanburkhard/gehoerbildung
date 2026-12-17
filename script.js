@@ -170,7 +170,7 @@ async function decodePiano(id) {
     await fetchPiano(id);
     const p = await Promise.all(Object.entries(KLAVIERE[id]).map(async ([m, b64]) =>
       ({m:+m, buf:await ctx.decodeAudioData(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer)})));
-    if (id === cfg.piano) piano = p;   // inzwischen anders gewählt? Dann verwerfen.
+    if (id === cfg.piano) piano = Object.assign(p, {id});   // inzwischen anders gewählt? Dann verwerfen.
     return true;
   } catch { return false; }
 }
@@ -314,22 +314,22 @@ function reset() { run++; clearInterval(timer); loop(false); clearTimeout(backTi
 
 async function start(self) {
   const me = ++run; S.err = ''; S.self = !!self;
-  if (isSing() && !self) {
-    try { await micOn(); }
-    catch (e) {
-      if (me !== run) return;
-      setSession('playback');
-      S.err = e.message === 'insecure' ? 'Das Mikrofon braucht eine HTTPS-Adresse.'
-        : e.name === 'NotFoundError' ? 'Kein Mikrofon gefunden.'
-        : 'Das Mikrofon ist blockiert. Erlaube es im Browser.';
-      return render();
-    }
+  const useMicNow = isSing() && !self;
+  try {
+    if (useMicNow) { await micOn(); if (me !== run) return; }
+    if (ctx && piano?.id !== cfg.piano && !busy[cfg.piano]) loading = patient(loadPiano());      // beim letzten Mal fehlgeschlagen: nochmals versuchen
+    await audio();
     if (me !== run) return;
+    if (useMicNow) micWire();
+  } catch (e) {            // was auch schiefgeht: Mikrofon aus, Startseite wieder frei, Meldung zeigen
+    if (me !== run) return;
+    micOff();
+    S.err = e.message === 'insecure' ? 'Das Mikrofon braucht eine HTTPS-Adresse.'
+      : e.name === 'NotFoundError' ? 'Kein Mikrofon gefunden.'
+      : e.name === 'NotAllowedError' ? 'Das Mikrofon ist blockiert. Erlaube es im Browser.'
+      : useMicNow ? 'Das Mikrofon lässt sich nicht starten. Lade die Seite neu.' : 'Der Ton lässt sich nicht starten. Lade die Seite neu.';
+    return render();
   }
-  if (ctx && !piano && !busy[cfg.piano]) loading = patient(loadPiano());      // beim letzten Mal fehlgeschlagen: nochmals versuchen
-  await audio();
-  if (me !== run) return;
-  if (isSing() && !self) micWire();
   next();
 }
 
@@ -397,7 +397,8 @@ function listen(now, dt) {
   const shift = q.shift ?? 12*Math.round(d/12);   // erster Ton legt die Oktave fest
   d -= shift;
   if (Math.abs(d) <= TOL) {
-    if (f) q.held += dt; q.lastHit = now;
+    if (f) q.held += Math.min(dt, 80);      // stockt das Gerät, zählt die Pause nicht als gehalten
+    q.lastHit = now;
     if (q.held >= HOLD) { q.shift = shift; return advance('ok'); }
     return showVoice(d, 'Halten …', true);
   }
@@ -531,7 +532,7 @@ function drawHome() {
     const b = document.createElement('button'); b.className = `card p${MODE_COLOR[m]}`; b.dataset.id = m;
     b.innerHTML = `<i></i><i></i><i></i><b>${MODES[m]}</b><span>${CARD[m]}</span>`;
     b.onclick = () => { b.classList.add('busy'); begin(m, cfg.nomic); }; return b; }));
-  $('error').replaceChildren(...(S.err ? [S.err, btn('Ohne Mikrofon weiter', () => begin(cfg.mode, true), true)] : []));
+  $('error').replaceChildren(...(S.err ? [S.err, btn(isSing() ? 'Ohne Mikrofon weiter' : 'Nochmals versuchen', () => begin(cfg.mode, true), true)] : []));
 }
 function begin(mode, self) { cfg.mode = mode; save(); S.right = S.total = 0; S.color = MODE_COLOR[mode];
   $('home').inert = true;                         // bis der Start fertig ist: kein zweiter Tipp, kein zweites Mikrofon
@@ -836,6 +837,12 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && (mic.stream || loopTimer)) leave(); });
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });      // nach «Alle Daten löschen» nichts Altes aus dem Speicher holen
+/* Ein anderes Fenster hat gespeichert: Fortschritt übernehmen, sonst überschreiben sie sich. Alles gelöscht? Dann neu beginnen. */
+addEventListener('storage', e => {
+  if (e.key && e.key !== 'gehoer') return;
+  if (!e.newValue) return location.reload();
+  try { cfg.stats = JSON.parse(e.newValue).stats || {}; } catch {}
+});
 /* #start: Tutorial schon gesehen, aber noch keine Stimme gewählt (zum Beispiel zurück vom Datenschutz). Danach weg damit, sonst fehlt es beim Teilen der Adresse. */
 if (cfg.voice && location.hash) location.replace('#');
 if (cfg.voice || location.hash === '#start') render(); else tour(0);

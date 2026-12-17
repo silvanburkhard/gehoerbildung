@@ -156,8 +156,6 @@ dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0 auto;pad
 .list input:checked{background:var(--white)}
 .list input:checked::after{content:"";width:.4rem;height:.75rem;border:solid var(--black);border-width:0 .17rem .17rem 0;transform:translateY(-.08rem) rotate(45deg)}
 .note{color:var(--muted);font-size:.875rem;margin-top:.5rem}
-.note:empty{display:none}
-.note a{color:var(--white)}
 /* Einstellungen: jede Zeile gleich hoch, eine Linie trennt sie */
 .body .list>*{border-bottom:1px solid var(--grey)} .body .list>:last-child{border:0}
 .list summary,.list .item{display:flex;color:inherit;text-decoration:none;align-items:center;gap:.75rem;width:100%;min-height:3.25rem;font-size:1.1875rem;text-align:left;cursor:pointer;list-style:none}
