@@ -24,7 +24,7 @@ const find = (cat, id) => DATA[cat].items.find(i => i.id === id);
 
 /* ---------- Lernhilfen ---------- */
 /* Bekannte Stücke zu jedem Klang, «Titel|Stelle oder Komponist». * steht auf dem Arbeitsblatt der Schule: diese zuerst, sie erscheinen alle beim Üben.
-   Ohne * erscheint dort nur das erste.
+   Jedes Intervall braucht aufwärts mindestens eines mit *.
    Intervalle: [aufwärts, abwärts], der erste Sprung der Melodie ist das Intervall. Akkorde: eine Liste. */
 const SONGS = {
   k2:[['*Dr Sidi Abdel Assar|Mani Matter','Der weisse Hai|Titelmelodie','White Christmas'], ['*Für Elise|Beethoven','Joy to the World']],
@@ -57,8 +57,8 @@ const semi = n => `${n} ${n === 1 ? 'Halbton' : 'Halbtöne'}`;
 const gaps = item => item.semis.slice(1).map((s, i) => s - item.semis[i]);      // Abstände von Ton zu Ton
 function tip(item, dir) {
   if (item.semis.length === 2) {
-    const like = down => { const all = SONGS[item.id][+down], own = all.filter(x => x[0] === '*');
-      return `${down ? 'Abwärts' : 'Aufwärts'} wie ${(own.length ? own : all.slice(0, 1)).map(x => { const [song, where] = x.replace('*', '').split('|'); return `«${song}»${where ? ` (${where})` : ''}`; }).join(' oder ')}`; };
+    const like = down => `${down ? 'Abwärts' : 'Aufwärts'} wie ${SONGS[item.id][+down].filter(x => x[0] === '*')
+      .map(x => { const [song, where] = x.slice(1).split('|'); return `«${song}»${where ? ` (${where})` : ''}`; }).join(' oder ')}`;
     return like(false) + (dir === 'sim' && SONGS[item.id][1][0][0] === '*' ? `. ${like(true)}` : '');
   }
   const g = gaps(item), root = ROOT[item.id], where = !root ? '' : root === item.semis.at(-1) ? ', Grundton oben' : ', Grundton in der Mitte';
@@ -335,6 +335,7 @@ async function start(self) {
       : useMicNow ? 'Das Mikrofon lässt sich nicht starten. Lade die Seite neu.' : 'Der Ton lässt sich nicht starten. Lade die Seite neu.';
     return render();
   }
+  if (document.hidden && isSing()) return leave();      // während des Starts den Tab gewechselt: Mikrofon und Dauerklang nicht im Hintergrund laufen lassen
   next();
 }
 
@@ -727,7 +728,6 @@ function fold(title, value, rows) {
   t.textContent = title; s.append(t, e); d.append(s, ...rows); d.addEventListener('change', update); update(); return d;
 }
 const flip = (...args) => { const l = check('checkbox', ...args); l.lastChild.className = 'switch'; l.lastChild.setAttribute('role', 'switch'); return l; };
-const toggle = (list, id, on, min) => { const n = on ? [...list, id] : list.filter(x => x !== id); return n.length < min ? null : n; };
 /* Auswahl der Stimmlage, mit tiefstem und höchstem Ton als Probe */
 const voiceRows = (current, pick) => VOICES.map(([id, name, note, from, to]) => check('radio', 'voice', name, note, current === id, async () => {
   pick(id);
@@ -760,8 +760,8 @@ function openSheet() {
     const s = stat(i.id);
     return check('checkbox', i.id, cfg.cat === 'int' ? `${i.id}, ${i.name}` : i.id.startsWith('m7') || i.id === 'maj7' ? `${i.big}, ${i.name}` : i.name,
       s.total ? `${Math.round(100*s.right/s.total)} % richtig` : '', cfg.on[cfg.cat].includes(i.id), box => {
-        const n = toggle(cfg.on[cfg.cat], i.id, box.checked, 2);
-        few = !n; if (few) { box.checked = true; return; }
+        const on = cfg.on[cfg.cat], n = box.checked ? [...on, i.id] : on.filter(x => x !== i.id);
+        few = n.length < 2; if (few) { box.checked = true; return; }
         cfg.on[cfg.cat] = n; dirty = true; save(); });
   }));
   const piano = fold('Klavier', () => PIANOS.find(p => p[0] === cfg.piano).slice(1).join(', '), pianoRows());

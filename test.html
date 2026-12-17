@@ -31,12 +31,10 @@
     const got = named(find(cat, id), {dir:'sim', start:low});
     same(`${id} ab ${low}`, `${got.name}: ${got.tones.join(' ')}`, `${name}: ${tones}`);
   }
-  for (const cat in DATA) for (const i of DATA[cat].items) same(`Lieder ${i.id}`, SONGS[i.id]?.flat().length > 0 && (cat !== 'int' || SONGS[i.id].every(d => d.length > 0)), true);
+  for (const cat in DATA) for (const i of DATA[cat].items) same(`Lieder ${i.id}`, SONGS[i.id]?.flat().length > 0 && (cat !== 'int' || SONGS[i.id].every(d => d.length > 0) && SONGS[i.id][0][0][0] === '*'), true);
   for (const cat in DATA) for (const i of DATA[cat].items) same(`Lernhilfe ${i.id}`, /undefined|«»/.test(tip(i, 'up') + tip(i, 'sim')), false);
   same('Merklied vom Arbeitsblatt', tip(find('int','k2'), 'sim'), 'Aufwärts wie «Dr Sidi Abdel Assar» (Mani Matter). Abwärts wie «Für Elise» (Beethoven)');
   same('zwei Merklieder', tip(find('int','r5'), 'up'), 'Aufwärts wie «Schönster Abestärn» oder «Morgen kommt der Weihnachtsmann»');
-  { const own = SONGS.r5; SONGS.r5 = [['Lied A|Film','Lied B'], ['Lied C']];
-    same('Merklied ohne Arbeitsblatt', tip(find('int','r5'), 'sim'), 'Aufwärts wie «Lied A» (Film)'); SONGS.r5 = own; }
   same('Aufbau Dur', tip(find('tri','dur0')), '4 + 3 Halbtöne (g3 + k3). Klingt hell.');
   same('Umkehrung', tip(find('tri','dur1')), '3 + 5 Halbtöne (k3 + r4), Grundton oben. Klingt hell.');
   cfg.lang = 'en';
@@ -110,6 +108,13 @@
       S.phase = 'idle'; ctx.currentTime = 0; $('home').inert = true; await start(false);
       same(what, `${S.err} frei: ${!$('home').inert}, offen: ${open}`, `${want} frei: true, offen: 0`);
     }
+    // Während des Starts den Tab gewechselt: zurück zur Startseite, Mikrofon aus
+    const node = {connect:() => node, disconnect() {}, gain:{}};
+    ctx = {state:'running', currentTime:0, sampleRate:48000, createMediaStreamSource:() => node, createAnalyser:() => ({...node}), createGain:() => node};
+    Object.defineProperty(document, 'hidden', {value:true, configurable:true}); await start(false); delete document.hidden;
+    same('Tab beim Start gewechselt', `${S.phase}, offen: ${open}`, 'idle, offen: 0'); clearInterval(timer);
+    // Echter Ton: audio() muss ohne Fehler anlaufen. Ohne Tipp bleibt er stumm und wartet, darum zählt nur der Anfang.
+    ctx = null; same('Ton startet', await Promise.race([audio().then(() => 'ja', e => e.message), new Promise(ok => setTimeout(ok, 300, 'ja'))]), 'ja');
     report.textContent = bad.length ? `${bad.length} von ${n} falsch\n\n${bad.join('\n')}` : `Alle ${n} Prüfungen bestanden`;
   })().catch(e => { report.textContent = 'Fehler: ' + e.message; });
 </script>
