@@ -103,7 +103,7 @@ function named(item, q) {
 }
 
 /* Klaviere: id ist der Dateiname in klaviere/ */
-const PIANOS = [['steinway','Steinway B','klar'], ['steinway-weich','Steinway B','weich'],
+const PIANOS = [['steinway-weich','Steinway B','weich'], ['steinway','Steinway B','klar'],
   ['yamaha-c3','Yamaha C3','räumlich'], ['yamaha-c5','Yamaha C5','Konzertflügel']];
 
 /* Stimmlagen: id, Name, Umfang als Text, tiefster und höchster Ton (MIDI). Alle Aufgaben bleiben in diesem Umfang. */
@@ -112,7 +112,7 @@ const VOICES = [['sopran','Sopran','hoch, c′ bis g″',60,79], ['alt','Alt','m
 const voice = () => VOICES.find(v => v[0] === cfg.voice);
 
 /* ---------- Speicher ---------- */
-const DEFAULTS = {cat:'int', mode:'hear', voice:'', piano:'steinway', phones:false, nomic:false, ding:true, names:true, lang:'de', stats:{},
+const DEFAULTS = {cat:'int', mode:'hear', voice:'', piano:'steinway-weich', phones:false, nomic:false, ding:true, names:true, lang:'de', stats:{},
   on:{int:['k2','g2','k3','g3','r4','r5','k6','g6','r8'], tri:DATA.tri.items.map(i=>i.id), sev:DATA.sev.items.map(i=>i.id)}};
 let cfg = structuredClone(DEFAULTS);
 try { cfg = {...cfg, ...JSON.parse(localStorage.getItem('gehoer') || '{}')}; } catch {}
