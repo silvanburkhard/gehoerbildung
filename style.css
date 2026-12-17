@@ -100,7 +100,6 @@ header{display:flex;align-items:center;gap:.5rem;min-height:2.75rem}
 .btn:active,.ans:active,.card:active,.round:active{opacity:.75}
 @media (max-width:22rem){#logo{font-size:1.875rem} .btn{font-size:.9375rem;gap:.3rem}}
 .btn kbd{display:none}
-#cap{color:var(--muted);font-size:.875rem;text-align:center;margin-bottom:-.25rem}
 #answers{display:grid;gap:.375rem}
 .ans{min-height:2.875rem;padding:.2rem;border-radius:2rem;background:var(--grey);font-weight:700;line-height:1.05}
 .ans small{display:block;font-size:.75rem;font-weight:500;color:var(--muted)}
@@ -192,7 +191,7 @@ dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0 auto;pad
   /* Beim Singen gibt es keine Antworten: das Plakat bekommt die ganze Breite */
   #task:has(#answers[hidden]){display:flex;gap:1rem}
   #task:has(#answers[hidden]) #controls{display:grid;grid-template-columns:1fr 1fr;gap:.5rem 1rem;align-items:end}
-  #task:has(#answers[hidden]) #more{order:0;grid-area:2/1} #task:has(#answers[hidden]) #pair{grid-area:2/2} #task:has(#answers[hidden]) #cap{grid-area:1/2;margin:0}
+  #task:has(#answers[hidden]) #more{order:0;grid-area:1/1} #task:has(#answers[hidden]) #pair{grid-area:1/2}
 
   #task:has(#answers[hidden]) #controls:has(#pair[hidden]) #more{grid-column:1/-1}
 
@@ -203,7 +202,7 @@ dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0 auto;pad
   .body{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));align-items:start;column-gap:4rem;padding:0 max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-right)) calc(1rem + max(1rem,env(safe-area-inset-bottom))) max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-left))} .body section{padding-bottom:1.75rem} .body h3{margin-top:0}
 }
 /* Handy quer: alles muss ohne Scrollen passen */
-@media (max-height:24rem) and (orientation:landscape){#art{min-height:5rem} #task:has(#answers[hidden]) #controls{row-gap:.25rem} #task:has(#answers[hidden]) #poster{position:relative} #task:has(#answers[hidden]) #tones{position:absolute;top:.75rem;right:1rem;margin:0}}
+@media (max-height:24rem) and (orientation:landscape){#art{min-height:5rem} #task:has(#answers[hidden]) #poster{position:relative} #task:has(#answers[hidden]) #tones{position:absolute;top:.75rem;right:1rem;margin:0} #task:has(#answers[hidden]) #big{font-size:2.25rem} #task:has(#answers[hidden]) #verdict,#task:has(#answers[hidden]) #sub{margin:0}}
 /* Viel Platz in beide Richtungen: auch Scheiben und Knöpfe wachsen mit */
 @media (min-width:56rem) and (min-height:38rem){
   .card i,#home:has(#error:not(:empty)) .card i{--s:1.15}

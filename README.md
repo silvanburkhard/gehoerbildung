@@ -26,7 +26,7 @@ Die Knöpfe «Zusammen» und «Nacheinander» spielen die Töne gleichzeitig ode
 
 ## Kopfhörer
 
-Beim Nachsingen schaltet «Kopfhörer» oben den Dauerklang ein: Der Klang wiederholt sich leise, während man die Töne dazu singt. «Zusammen» und «Nacheinander» bestimmen, wie er sich wiederholt. Ohne Kopfhörer hört das Mikrofon das Klavier mit und bewertet falsch.
+Beim Singen schaltet «Kopfhörer» oben den Dauerklang ein. Bei «Frei singen» läuft der Startton leise weiter. Beim Nachsingen gilt: Der Klang wiederholt sich leise, während man die Töne dazu singt. «Zusammen» und «Nacheinander» bestimmen, wie er sich wiederholt. Ohne Kopfhörer hört das Mikrofon das Klavier mit und bewertet falsch.
 
 ## Signal
 

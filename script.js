@@ -141,16 +141,14 @@ function pickItem(last) {
 }
 
 /* ---------- Ton ---------- */
-let ctx, out, wave, piano, loading, sounding = [], quietAt = 0;
+let ctx, wave, piano, loading, sounding = [], quietAt = 0;
 function setSession(type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch {} }
 async function audio() {
   if (!ctx) {
     if (!mic.stream) setSession('playback');   // iPhone: Ton auch bei Stummschalter
     ctx = new (window.AudioContext || window.webkitAudioContext)();
-    out = ctx.createDynamicsCompressor(); out.connect(ctx.destination);
-    out.threshold.value = -10; out.knee.value = 8; out.ratio.value = 4;   // nur Spitzen abfangen, Anschlag bleibt natürlich
-    const amp = [0,1,.55,.32,.2,.1,.06,.03];
     loading = patient(loadPiano());
+    const amp = [0,1,.55,.32,.2,.1,.06,.03];      // Ersatzklang, falls kein Klavier lädt
     wave = ctx.createPeriodicWave(new Float32Array(amp.length), new Float32Array(amp));
   }
   if (ctx.state !== 'running') await ctx.resume();
@@ -167,11 +165,18 @@ function fetchPiano(id) {
 /* Schlägt das Laden fehl, bleibt der bisherige Klang (am Anfang der künstliche). Liefert, ob das gewählte Klavier spielt. */
 const busy = {};         // lädt gerade: nicht doppelt beginnen
 const loadPiano = (id = cfg.piano) => busy[id] ||= decodePiano(id).finally(() => { delete busy[id]; });
+/* Wie weit eine Aufnahme vom Sollton abweicht, in Halbtönen. Nicht jede Saite war genau gestimmt, das stört in Akkorden. */
+function offPitch(buf, m) {
+  const x = buf.getChannelData(0), rate = buf.sampleRate, found = [.3,.5,.7,.9,1.1].map(t => detectPitch(x.subarray(t*rate, t*rate + 4096), rate)).filter(Boolean)
+    .map(f => { const e = 69 + 12*Math.log2(f/440) - m; return e - 12*Math.round(e/12); }).sort((a,b) => a-b);
+  const d = found[found.length >> 1] || 0;      // mittlerer Wert, Ausreisser zählen nicht
+  return Math.abs(d) < .5 ? d : 0;
+}
 async function decodePiano(id) {
   try {
     await fetchPiano(id);
-    const p = await Promise.all(Object.entries(KLAVIERE[id]).map(async ([m, b64]) =>
-      ({m:+m, buf:await ctx.decodeAudioData(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer)})));
+    const p = await Promise.all(Object.entries(KLAVIERE[id]).map(async ([m, b64]) => {
+      const buf = await ctx.decodeAudioData(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer); return {buf, m:+m + offPitch(buf, +m)}; }));
     if (id === cfg.piano) piano = Object.assign(p, {id});   // inzwischen anders gewählt? Dann verwerfen.
     return true;
   } catch { return false; }
@@ -189,18 +194,19 @@ function play(groups, {step=.75, len=1, delay=.05, keep=false, vol=1} = {}) {
   if (!keep) hush();
   const t0 = ctx.currentTime + delay;
   groups.forEach((notes, k) => notes.forEach(m => {
-    const g = ctx.createGain(), t = t0 + k*step; let o;
+    const g = ctx.createGain(), t = t0 + k*step; let o, end = t + len + .02;
     if (piano) {
       const s = piano.reduce((a,b) => Math.abs(b.m-m) < Math.abs(a.m-m) ? b : a), peak = vol*.8/Math.sqrt(notes.length);
       o = ctx.createBufferSource(); o.buffer = s.buf; o.playbackRate.value = 2 ** ((m-s.m)/12);
-      g.gain.setValueAtTime(peak, t); g.gain.setValueAtTime(peak, t+len-.3); g.gain.exponentialRampToValueAtTime(peak*.001, t+len);   // weich gedämpft
+      end = t + len + .5;
+      g.gain.setValueAtTime(peak, t); g.gain.setTargetAtTime(0, t+len-.3, .12);   // klingt weich aus, wie mit dem Dämpfer
     } else {
       const peak = vol*.32/Math.sqrt(notes.length);
       o = ctx.createOscillator(); o.setPeriodicWave(wave); o.frequency.value = hz(m);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t+.012);
       g.gain.exponentialRampToValueAtTime(peak*.3, t+len*.75); g.gain.linearRampToValueAtTime(0, t+len);
     }
-    o.connect(g).connect(out); o.start(t); o.stop(t+len+.02);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(end);
     const n = {o,g}; sounding.push(n); o.onended = () => { sounding = sounding.filter(x => x !== n); };
   }));
   const ms = (delay + (groups.length-1)*step + len) * 1000;
@@ -214,7 +220,7 @@ function ding(m) {
   [high, high+12].forEach((n, k) => {
     const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + .01 + k*.09;
     o.frequency.value = hz(n); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t+.006); g.gain.exponentialRampToValueAtTime(.0005, t+.3);
-    o.connect(g).connect(out); o.start(t); o.stop(t+.32);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t+.32);
   });
   return 420;
 }
@@ -298,16 +304,16 @@ const TOL = .4, HOLD = 500, GAP = 160;       // Halbtöne, ms, ms
 const S = {phase:'idle', q:null, picked:null, self:false, err:'', right:0, total:0, color:0};
 let run = 0, timer = 0;
 const isSing = () => cfg.mode === 'echo' || cfg.mode === 'sing';
-const phones = () => cfg.phones && cfg.mode === 'echo';   // Klang läuft weiter, während gesungen wird
+const phones = () => cfg.phones && isSing();      // Klang läuft weiter, während gesungen wird
 
-/* Kopfhörer: wiederholt den ganzen Klang, bis alle Töne gesungen sind. Einmal normal laut, danach leise, damit man sich selbst hört. */
-let loopTimer = 0, loopKind = 'sim';
+/* Kopfhörer: wiederholt den ganzen Klang (bei «Frei singen» nur den Startton), bis alle Töne gesungen sind. Einmal normal laut, danach leise, damit man sich selbst hört. */
+let loopTimer = 0, loopKind = 'sim';      // 'sim', 'seq' oder 'start'
 function loop(on, wait=0, vol=1) {
   clearTimeout(loopTimer); loopTimer = 0;
   if (!on) return;
   const me = run, n = S.q.targets.length, seq = loopKind === 'seq', tick = () => {
     if (me !== run || S.phase !== 'sing') { loopTimer = 0; return; }
-    if (seq) play(S.q.targets.map(x => [x]), {keep:true, vol}); else play([S.q.targets], {len:2.9, keep:true, vol});
+    if (seq) play(S.q.targets.map(x => [x]), {keep:true, vol}); else play([loopKind === 'start' ? [S.q.start] : S.q.targets], {len:2.9, keep:true, vol});
     vol = .35;
     loopTimer = setTimeout(tick, seq ? n*750 + 600 : 2600);
   };
@@ -369,7 +375,7 @@ function otherStart() {
 async function replay() {
   const me = run; await audio(); if (me !== run) return;
   const q = S.q; q.held = 0; q.hist = [];
-  if (phones() && S.phase === 'sing') { loopKind = 'sim'; hush(); loop(true); return render(); }
+  if (phones() && S.phase === 'sing') { loopKind = cfg.mode === 'sing' ? 'start' : 'sim'; hush(); loop(true); return render(); }
   if (cfg.mode === 'sing' && S.phase === 'sing') play([[q.start]], {len:1.3});
   else playItem(q.item, q);
 }
@@ -377,12 +383,14 @@ async function replay() {
 async function hear(kind) {
   const me = run; await audio(); if (me !== run) return;
   const q = S.q; q.held = 0; q.hist = [];
-  if (phones() && S.phase === 'sing') {            // Dauerklang: wählen, was sich wiederholt
+  if (phones() && S.phase === 'sing' && cfg.mode === 'echo') {            // Dauerklang: wählen, was sich wiederholt
     hush(); loopKind = kind; loop(true); return render();
   }
   if (cfg.mode === 'sing' && S.phase === 'sing') { q.heard = true; if (S.self) render(); }
   if (backTimer) { clearTimeout(backTimer); backTimer = 0; drawItem(q.item, q); }      // mitten in «erst deine, dann die richtige»: gleich zur Lösung
-  playAs(S.phase === 'done' ? S.view : q.item, q, kind);
+  loop(false);
+  const ms = playAs(S.phase === 'done' ? S.view : q.item, q, kind);
+  if (phones() && S.phase === 'sing') loop(true, ms, .35);      // nach der Lösung läuft der Startton weiter
 }
 
 function listen(now, dt) {
@@ -393,7 +401,7 @@ function listen(now, dt) {
   mic.an.getFloatTimeDomainData(mic.buf);
   const f = detectPitch(mic.buf, ctx.sampleRate);
   if (f) { q.hist.push(69 + 12*Math.log2(f/440)); if (q.hist.length > 5) q.hist.shift(); q.lastSound = now; }
-  else if (now - (q.lastSound || 0) > GAP) { q.hist = []; q.held = 0; return showVoice(null, phones() ? 'Sing mit' : 'Sing jetzt'); }
+  else if (now - (q.lastSound || 0) > GAP) { q.hist = []; q.held = 0; return showVoice(null, phones() && cfg.mode === 'echo' ? 'Sing mit' : 'Sing jetzt'); }
   if (!q.hist.length) return;
   const m = [...q.hist].sort((a,b) => a-b)[q.hist.length >> 1];
   let d = m - q.targets[q.step];
@@ -425,7 +433,7 @@ function sung() {
   playItem(S.q.item, S.q, .5);
 }
 function finish(ok) {
-  S.phase = 'done'; S.solved = ok;
+  loop(false); S.phase = 'done'; S.solved = ok;
   record(S.q.item.id, ok, S.picked && S.picked !== S.q.item.id ? S.picked : null);
   render();
 }
@@ -552,20 +560,18 @@ function render() {
   if (ask) return welcome();
   const {phase, q} = S, mode = cfg.mode, home = phase === 'idle' || touring(), done = phase === 'done', learn = phase === 'learn', focused = document.activeElement?.dataset?.id;
   $('home').hidden = $('logo').hidden = $('songsOpen').hidden = !home; $('task').hidden = $('exit').hidden = $('score').hidden = home;
-  $('phones').hidden = !(mode === 'echo' && phase === 'sing'); $('phones').setAttribute('aria-pressed', cfg.phones);
+  $('phones').hidden = !(isSing() && phase === 'sing'); $('phones').setAttribute('aria-pressed', cfg.phones);
   $('home').inert = false; $('gear').hidden = phase === 'tour' && !home; $('pair').hidden = false;
   if (phase === 'tour' && !home) return drawTour();
   if (home) { drawHome(); if (focused) document.querySelector(`#home [data-id="${focused}"]`)?.focus({preventScroll:true}); if (touring()) drawGuide(); return; }
 
-  let big = '', sub = '', verdict = '', cap = '';
+  let big = '', sub = '', verdict = '';
   if (phase === 'ask') big = DATA[cfg.cat].ask;
   else if (phase === 'sing' && mode === 'sing') {
-    big = `${q.item.name[0].toUpperCase()}${q.item.name.slice(1)} ${ARROW[q.dir]}`;
+    big = `${q.item.name[0].toUpperCase()}${q.item.name.slice(1)}\u00a0${ARROW[q.dir]}`;      // geschützter Abstand: der Pfeil steht nie allein
     sub = S.self ? (q.heard ? 'Getroffen?' : 'Singen, dann Lösung hören') : q.step ? 'Sing den Zielton' : 'Sing den Startton';
-    cap = S.self ? 'Lösung' : 'Lösung (zählt als Hilfe)';
   } else if (phase === 'sing') {
     big = S.self ? 'Sing nach' : q.step ? 'Nächster Ton' : 'Tiefster Ton'; sub = S.self ? 'Vom tiefsten zum höchsten Ton' : '';
-    if (phones() && !S.self) cap = 'Nur mit Kopfhörern, sonst hört das Mikrofon mit';
   } else if (done) verdict = S.solved ? '✓ Richtig' : S.picked === q.item.id ? '✓ Erkannt, aber nicht alles gesungen'
       : S.picked ? wrong(q) : q.tones.includes('help') && !q.tones.includes('skip') ? 'Mit Hilfe' : '✗ Daneben';
   $('poster').className = `p${S.color}`;
@@ -595,7 +601,6 @@ function render() {
     if (!S.self) M.push(btn('Überspringen', () => advance('skip')));
   }
   $('more').replaceChildren(...M); $('more').hidden = !M.length;
-  $('cap').textContent = cap; $('cap').hidden = !cap;
   $('pair').replaceChildren(playBtn('sim'), playBtn('seq'));
 
   const items = learn ? DATA[cfg.cat].items : active(), showAns = mode !== 'sing' && phase !== 'sing';
@@ -659,7 +664,7 @@ function drawTour() {
     const it = find(step ? 'tri' : 'int', id), b = btn(it.big, () => { tour(step || 1, id); if (step) hear('sim'); }); b.className = 'ans';
     if (step) b.setAttribute('aria-pressed', it === item); else { const n = document.createElement('small'); n.textContent = it.name; b.append(n); }
     return b; }));
-  $('tones').hidden = $('cap').hidden = true;
+  $('tones').hidden = true;
   if (tabbing) (step === 2 && S.picked ? $('answers').querySelector('[aria-pressed=true]') : $('more').lastChild).focus({preventScroll:true});
 }
 /* Rahmen um die gezeigte Stelle, Erklärung darunter oder, wo kein Platz ist, daneben */

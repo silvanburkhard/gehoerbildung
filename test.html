@@ -9,7 +9,7 @@
   const report = document.getElementById('out');
   addEventListener('error', e => { report.textContent = 'Fehler: ' + e.message; });
   // script.js braucht die Elemente aus index.html; hier genügen leere Platzhalter
-  const ids = ['welcome','voices','askTitle','askText','info','voiceGo','logo','exit','score','phones','gear','home','cats','cards','error','task','poster','verdict','big','sub','tip','tones','live','art','voice','more','cap','pair','answers','close','songsOpen','songsClose','songCats','songNote','songList','sheetBody','spot','hint'];
+  const ids = ['welcome','voices','askTitle','askText','info','voiceGo','logo','exit','score','phones','gear','home','cats','cards','error','task','poster','verdict','big','sub','tip','tones','live','art','voice','more','pair','answers','close','songsOpen','songsClose','songCats','songNote','songList','sheetBody','spot','hint'];
   // Scheiben und Ring gehören ins Plakat
   document.getElementById('page').innerHTML = ids.map(i => `<div id="${i}"></div>`).join('') + '<i class="ring"></i><dialog id="sheet"></dialog><dialog id="guide"></dialog><dialog id="songs"></dialog>';
   document.getElementById('art').innerHTML = '<i class="disc"></i>'.repeat(4);
@@ -53,6 +53,9 @@
     const f = detectPitch(x, rate), off = f ? Math.abs(69 + 12*Math.log2(f/440) - m) : 99;
     same(`Tonhöhe ${m} bei ${rate} Hz`, off < .2 ? 'erkannt' : `daneben (${f})`, 'erkannt');
   }
+  // Verstimmte Aufnahme: 25 Hundertstel zu hoch wird erkannt, damit sie beim Spielen ausgeglichen wird
+  const off = offPitch({sampleRate:48000, getChannelData:() => Float32Array.from({length:60000}, (_, i) => .3*Math.sin(2*Math.PI*hz(60.25)*i/48000))}, 60);
+  same('verstimmte Aufnahme', off.toFixed(2), '0.25');
   same('Stille', String(detectPitch(new Float32Array(2048), 48000)), 'null');
   // Singen: ein künstliches Mikrofon liefert C-Dur, jeweils um so viele Halbtöne verschoben. Bewertet wird wie beim Nachsingen.
   function sing(shifts, dt = 40, times = 100) {
