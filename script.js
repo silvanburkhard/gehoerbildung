@@ -23,21 +23,22 @@ const SHORT = Object.fromEntries(DATA.int.items.map(i => [i.semis[1], i.id]));
 const find = (cat, id) => DATA[cat].items.find(i => i.id === id);
 
 /* ---------- Lernhilfen ---------- */
-/* Bekannte Stücke zu jedem Klang, das bekannteste zuerst: es ist auch der Merksatz beim Üben. «Titel|Stelle oder Komponist».
+/* Bekannte Stücke zu jedem Klang, «Titel|Stelle oder Komponist». * steht auf dem Arbeitsblatt der Schule: diese zuerst, sie erscheinen alle beim Üben.
+   Ohne * erscheint dort nur das erste.
    Intervalle: [aufwärts, abwärts], der erste Sprung der Melodie ist das Intervall. Akkorde: eine Liste. */
 const SONGS = {
-  k2:[['Der weisse Hai|Titelmelodie','White Christmas','Dr Sidi Abdel Assar|Mani Matter'], ['Für Elise|Beethoven','Joy to the World']],
-  g2:[['Alle meine Entchen','Bruder Jakob','Stille Nacht'], ['Yesterday|Beatles','Mary Had a Little Lamb']],
-  k3:[['Guten Abend, gut Nacht|Brahms','Greensleeves','Smoke on the Water|Deep Purple','Cuéntame|que te pasó'], ['Hey Jude|Beatles','Morgenstimmung|Grieg']],
-  g3:[['Oh When the Saints','Der Frühling|Vivaldi','Kumbaya','Tennessee Stud'], ['Swing Low, Sweet Chariot','5. Sinfonie|Beethoven','Summertime|Gershwin','Pausenglocke']],
-  r4:[['Amazing Grace','O Tannenbaum','Treulich geführt|Wagner, Brautchor','Du fragsch mi, wär i bi'], ['Eine kleine Nachtmusik|Mozart','Herbei, o ihr Gläubigen']],
-  TT:[['Maria|West Side Story','Die Simpsons|Titelmelodie'], ['Black Sabbath|zweiter Sprung der Gitarre']],
-  r5:[['Morgen kommt der Weihnachtsmann','Star Wars|Titelmelodie','Can’t Help Falling in Love|Elvis Presley','Schönster Abestärn'], ['Familie Feuerstein|Titelmelodie','What Shall We Do with the Drunken Sailor']],
-  k6:[['Go Down, Moses|bei «When Israel»','The Entertainer|nach dem Auftakt','Manhã de Carnaval|Black Orpheus'], ['Love Story|Filmmusik','Chega de Saudade|Jobim']],
-  g6:[['My Bonnie','My Way|Frank Sinatra','Brindisi|La traviata','Jingle Bells|Strophe, bei «Dashing»'], ['Nobody Knows the Trouble I’ve Seen','Man in the Mirror|Refrain']],
-  k7:[['Somewhere|West Side Story','The Winner Takes It All|Refrain','Star Trek|Titelmelodie','A Summer’s Over'], ['Watermelon Man|Herbie Hancock']],
-  g7:[['Take On Me|Refrain','Don’t Know Why|Norah Jones'], ['I Love You|Cole Porter']],
-  r8:[['Over the Rainbow','The Christmas Song','Starman|Refrain','Can You Feel the Love Tonight|Refrain'], ['Willow Weep for Me|Ann Ronell']],
+  k2:[['*Dr Sidi Abdel Assar|Mani Matter','Der weisse Hai|Titelmelodie','White Christmas'], ['*Für Elise|Beethoven','Joy to the World']],
+  g2:[['*Alle meine Entchen','Bruder Jakob','Stille Nacht'], ['Yesterday|Beatles','Mary Had a Little Lamb']],
+  k3:[['*Cuéntame|que te pasó','*Greensleeves','Guten Abend, gut Nacht|Brahms','Smoke on the Water|Deep Purple'], ['Hey Jude|Beatles','Morgenstimmung|Grieg']],
+  g3:[['*Oh When the Saints','*Tennessee Stud','Der Frühling|Vivaldi','Kumbaya'], ['*Pausenglocke','Swing Low, Sweet Chariot','5. Sinfonie|Beethoven','Summertime|Gershwin']],
+  r4:[['*Du fragsch mi, wär i bi','*O Tannenbaum','Amazing Grace','Treulich geführt|Wagner, Brautchor'], ['Eine kleine Nachtmusik|Mozart','Herbei, o ihr Gläubigen']],
+  TT:[['*Maria|West Side Story','Die Simpsons|Titelmelodie'], ['Black Sabbath|zweiter Sprung der Gitarre']],
+  r5:[['*Schönster Abestärn','*Morgen kommt der Weihnachtsmann','Star Wars|Titelmelodie','Can’t Help Falling in Love|Elvis Presley'], ['Familie Feuerstein|Titelmelodie','What Shall We Do with the Drunken Sailor']],
+  k6:[['*Manhã de Carnaval|Black Orpheus','*When Israel Was in Egypt’s Land|Go Down, Moses','The Entertainer|nach dem Auftakt'], ['Love Story|Filmmusik','Chega de Saudade|Jobim']],
+  g6:[['*My Bonnie','*Jingle Bells|Strophe, bei «Dashing»','My Way|Frank Sinatra','Brindisi|La traviata'], ['Nobody Knows the Trouble I’ve Seen','Man in the Mirror|Refrain']],
+  k7:[['*A Summer’s Over','Somewhere|West Side Story','The Winner Takes It All|Refrain','Star Trek|Titelmelodie'], ['Watermelon Man|Herbie Hancock']],
+  g7:[['*Don’t Know Why|Norah Jones','*Take On Me|Refrain'], ['I Love You|Cole Porter']],
+  r8:[['*Over the Rainbow','*Can You Feel the Love Tonight|Refrain','The Christmas Song','Starman|Refrain'], ['Willow Weep for Me|Ann Ronell']],
   dur0:['An der schönen blauen Donau|die Töne aufwärts am Anfang','Kumbaya|Anfang','Morning Has Broken|Anfang'],
   dur1:['The Star-Spangled Banner|bei «can you see»'],
   dur2:['Amazing Grace|die ersten drei Töne'],
@@ -56,8 +57,10 @@ const semi = n => `${n} ${n === 1 ? 'Halbton' : 'Halbtöne'}`;
 const gaps = item => item.semis.slice(1).map((s, i) => s - item.semis[i]);      // Abstände von Ton zu Ton
 function tip(item, dir) {
   if (item.id in INTERVAL) {
-    const down = dir === 'down', [song, where] = SONGS[item.id][+down][0].split('|');
-    return `${down ? 'Abwärts' : 'Aufwärts'} wie «${song}»${where ? ` (${where})` : ''}`;
+    const like = down => { const all = SONGS[item.id][+down], own = all.filter(x => x[0] === '*');
+      return `${down ? 'Abwärts' : 'Aufwärts'} wie ${(own.length ? own : all.slice(0, 1)).map(x => { const [song, where] = x.replace('*', '').split('|'); return `«${song}»${where ? ` (${where})` : ''}`; }).join(' oder ')}`; };
+    if (dir === 'down') return like(true);
+    return like(false) + (dir === 'sim' && SONGS[item.id][1][0][0] === '*' ? `. ${like(true)}` : '');
   }
   const g = gaps(item), root = ROOT[item.id], where = !root ? '' : root === item.semis.at(-1) ? ', Grundton oben' : ', Grundton in der Mitte';
   return `${g.join(' + ')} Halbtöne (${g.map(n => SHORT[n]).join(' + ')})${where}. Klingt ${CHARACTER[item.id] || CHARACTER[item.id.slice(0, -1)]}.`;
@@ -490,7 +493,7 @@ function drawItem(item, q) {
   title(cfg.names ? nm.name : item.big);
   $('sub').textContent = cfg.cat === 'int' ? `${item.name}, ${semi(item.semis[1])}` : item.small.replace('Umk.', 'Umkehrung')
     || (item.name.endsWith('Grundstellung') || item.name === item.big ? '' : item.name);
-  $('tip').textContent = tip(item, q.dir);
+  $('tip').textContent = tip(item, S.phase === 'learn' ? 'sim' : q.dir);
   $('live').textContent = other ? 'Vergleich' : ''; $('verdict').hidden = other;
   discs.forEach((d, i) => {
     d.hidden = i >= n; if (i >= n) return;
@@ -782,6 +785,7 @@ function openSheet() {
 /* ---------- Lieder zum Merken ---------- */
 /* Eine Zeile spielt den Klang, der zu ihren Liedern gehört */
 function songRow(item, dir, songs) {
+  songs = songs.map(x => x.replace('*', ''));
   const b = document.createElement('button'), list = document.createElement('span'), what = {up:'aufwärts', down:'abwärts'}[dir];
   const icon = {up:'M6 18L18 6M9 6h9v9', down:'M6 6l12 12M18 9v9H9', sim:'M8 5l11 7-11 7z'}[dir];
   b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg>`;

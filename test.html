@@ -35,6 +35,9 @@
   same('g3 abwärts ab Fis', down.tones.join(' '), 'D Fis');
   for (const cat in DATA) for (const i of DATA[cat].items) same(`Lieder ${i.id}`, SONGS[i.id]?.flat().length > 0 && (cat !== 'int' || SONGS[i.id].every(d => d.length > 0)), true);
   for (const cat in DATA) for (const i of DATA[cat].items) same(`Lernhilfe ${i.id}`, /undefined|«»/.test(tip(i, 'up') + tip(i, 'down')), false);
+  same('Merklied vom Arbeitsblatt', tip(find('int','k2'), 'sim'), 'Aufwärts wie «Dr Sidi Abdel Assar» (Mani Matter). Abwärts wie «Für Elise» (Beethoven)');
+  same('zwei Merklieder', tip(find('int','r5'), 'up'), 'Aufwärts wie «Schönster Abestärn» oder «Morgen kommt der Weihnachtsmann»');
+  same('Merklied ohne Arbeitsblatt', tip(find('int','r5'), 'down'), 'Abwärts wie «Familie Feuerstein» (Titelmelodie)');
   same('Aufbau Dur', tip(find('tri','dur0')), '4 + 3 Halbtöne (g3 + k3). Klingt hell.');
   same('Umkehrung', tip(find('tri','dur1')), '3 + 5 Halbtöne (k3 + r4), Grundton oben. Klingt hell.');
   cfg.lang = 'en';
