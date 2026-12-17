@@ -112,6 +112,10 @@ header{display:flex;align-items:center;gap:.5rem;min-height:2.75rem}
 #welcome{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:1.25rem}
 #welcome h1{font-size:clamp(4rem,25vw,7rem);margin-bottom:auto;padding-top:1rem}
 #welcome p{color:var(--muted)}
+/* Datenschutz: kleiner Knopf neben «Weiter», der Text klappt darüber auf und verschiebt nichts */
+#ask{position:relative;align-items:center} #voiceGo{flex:1}
+#info summary{list-style:none;cursor:pointer;color:var(--muted)} #info summary::-webkit-details-marker{display:none} #info[open] summary{background:var(--white);color:var(--black)}
+#info p{position:absolute;right:0;bottom:calc(100% + .5rem);left:0;padding:1rem;border-radius:.375rem;background:var(--grey);color:var(--white);font-size:.9375rem} #info a{color:inherit}
 
 dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0 auto;padding:0;border:0;background:var(--black);color:var(--white);overscroll-behavior:contain}
 /* Rundgang: alles ausser der gezeigten Stelle wird dunkel */
@@ -194,7 +198,7 @@ dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0 auto;pad
   #task:has(#answers[hidden]) #controls:has(#pair[hidden]) #more{grid-column:1/-1}
 
   #welcome{display:grid;grid-template-columns:1fr minmax(20rem,32rem);align-content:center;column-gap:4vw}
-  #welcome h1{grid-row:1/5;font-size:min(15vw,34vh);margin:0;padding:0;align-self:center}
+  #welcome h1{grid-row:1/4;font-size:min(15vw,34vh);margin:0;padding:0;align-self:center}
 
   .bar{padding:max(clamp(.75rem,2.2vh,1.75rem),env(safe-area-inset-top)) max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-right)) clamp(.75rem,2.2vh,1.75rem) max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-left))}
   .body{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));align-items:start;column-gap:4rem;padding:0 max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-right)) calc(1rem + max(1rem,env(safe-area-inset-bottom))) max(clamp(1rem,2.5vw,3rem),env(safe-area-inset-left))} .body section{padding-bottom:1.75rem} .body h3{margin-top:0}

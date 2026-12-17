@@ -680,7 +680,7 @@ function welcome() {
   if ($('voices').childElementCount) return;
   let id = '';
   const step = (title, label, text, rows, ...buttons) => {
-    run++; if (ctx) hush();
+    run++; if (ctx) hush(); $('info').open = false;
     $('askTitle').textContent = title; $('voices').setAttribute('aria-label', label); $('askText').textContent = text;
     $('voices').replaceChildren(...rows); $('voiceGo').replaceChildren(...buttons); scrollTo(0, 0);
   };
@@ -731,20 +731,18 @@ const voiceRows = (current, pick) => VOICES.map(([id, name, note, from, to]) => 
   const me = run; await audio();
   if (me === run && !loopTimer && document.querySelector(`input[name=voice]:checked`)?.value === id) play([[from],[to]], {step:1, len:1.4});
 })).map((row, i) => { row.lastChild.value = VOICES[i][0]; return row; });
-/* Auswahl des Klaviers, darunter der Ladestand */
-function pianoRows() {
-  const pn = document.createElement('p'); pn.className = 'note'; pn.id = 'pianoNote'; pn.setAttribute('role', 'status');
-  return [...PIANOS.map(([id,l,n]) => check('radio', 'piano', l, n, cfg.piano === id, () => choosePiano(id))), pn];
-}
+/* Auswahl des Klaviers. Der Ladestand steht in der Zeile selbst, damit sich nichts verschiebt. */
+const pianoRows = () => PIANOS.map(([id,l,n]) => {
+  const row = check('radio', 'piano', l, n, cfg.piano === id, () => choosePiano(id)); row.lastChild.value = id; row.children[1].setAttribute('role', 'status'); return row; });
 let dirty = false;
 async function choosePiano(id) {
   cfg.piano = id; save();
-  const note = t => { if (cfg.piano === id && $('pianoNote')) $('pianoNote').textContent = t; };
+  const note = t => { const row = document.querySelector(`input[name=piano][value=${id}]`)?.parentNode; if (row) row.children[1].textContent = t || PIANOS.find(p => p[0] === id)[2]; };
   note('Wird geladen …');
   const on = audio(), p = loadPiano(id); loading = patient(p);
   await on; const ok = await p;
-  note(ok ? '' : 'Laden fehlgeschlagen. Es klingt das bisherige Klavier.');
-  if (ok && cfg.piano === id && ($('sheet').open || $('pianoNote')?.closest('#welcome')) && !loopTimer) play([[60,64,67]], {len:2.2});   // läuft der Klang schon, wechselt er beim nächsten Anschlag
+  note(ok ? '' : 'Laden fehlgeschlagen');
+  if (ok && cfg.piano === id && ($('sheet').open || $('voices').querySelector('[name=piano]')) && !loopTimer) play([[60,64,67]], {len:2.2});   // läuft der Klang schon, wechselt er beim nächsten Anschlag
 }
 function openSheet() {
   dirty = false;
@@ -827,7 +825,7 @@ addEventListener('resize', () => { if (touring()) drawGuide(); });
 $('sheet').onclose = () => { if (dirty) leave(); };
 /* Tastatur am Computer: Leertaste zusammen, N nacheinander, Enter weiter, Esc zurück. Wer mit Tab navigiert, bedient die Knöpfe wie gewohnt. */
 let tabbing = false;
-document.addEventListener('pointerdown', () => { tabbing = false; });
+document.addEventListener('pointerdown', e => { tabbing = false; if (!$('info').contains(e.target)) $('info').open = false; });
 document.addEventListener('keydown', e => {
   if (e.key === 'Tab') tabbing = true;
   if (S.phase === 'idle' || $('sheet').open || $('songs').open || $('guide').open || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
