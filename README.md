@@ -22,7 +22,7 @@ Die Knöpfe «Zusammen» und «Nacheinander» spielen die Töne gleichzeitig ode
 | `test.html` | Prüft Notennamen, Tonhöhen-Erkennung und die Bewertung beim Singen, nach Änderungen an `script.js` im Browser öffnen |
 | `klaviere/` | Vier Klaviere als Daten (nicht von Hand bearbeiten) |
 | `schriften/` | Archivo und Familjen Grotesk, lokal eingebunden |
-| `icon.svg`, `icon.png` | Symbol für Browser-Tab und Home-Bildschirm |
+| `icon.svg`, `icon.png` | Symbol für Browser-Tab und Home-Bildschirm: das G aus dem Schriftzug |
 
 ## Kopfhörer
 
@@ -50,7 +50,7 @@ Lokal mit Server, im Ordner ausführen und danach http://localhost:8000 öffnen:
 
 ## Hochladen
 
-Vor jedem Hochladen die Zahl hinter `?v=` erhöhen: zweimal in `index.html`, einmal in `rechtliches.html`. Sonst mischt der Browser bis zu 10 Minuten lang alte und neue Dateien.
+Vor jedem Hochladen die Zahl hinter `?v=` erhöhen: viermal in `index.html`, zweimal in `rechtliches.html`. Sonst mischt der Browser bis zu 10 Minuten lang alte und neue Dateien.
 
 ## Schriften
 
