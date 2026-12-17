@@ -31,13 +31,12 @@
     const got = named(find(cat, id), {dir:'sim', start:low});
     same(`${id} ab ${low}`, `${got.name}: ${got.tones.join(' ')}`, `${name}: ${tones}`);
   }
-  const down = named(find('int','g3'), {dir:'down', start:66});
-  same('g3 abwärts ab Fis', down.tones.join(' '), 'D Fis');
   for (const cat in DATA) for (const i of DATA[cat].items) same(`Lieder ${i.id}`, SONGS[i.id]?.flat().length > 0 && (cat !== 'int' || SONGS[i.id].every(d => d.length > 0)), true);
-  for (const cat in DATA) for (const i of DATA[cat].items) same(`Lernhilfe ${i.id}`, /undefined|«»/.test(tip(i, 'up') + tip(i, 'down')), false);
+  for (const cat in DATA) for (const i of DATA[cat].items) same(`Lernhilfe ${i.id}`, /undefined|«»/.test(tip(i, 'up') + tip(i, 'sim')), false);
   same('Merklied vom Arbeitsblatt', tip(find('int','k2'), 'sim'), 'Aufwärts wie «Dr Sidi Abdel Assar» (Mani Matter). Abwärts wie «Für Elise» (Beethoven)');
   same('zwei Merklieder', tip(find('int','r5'), 'up'), 'Aufwärts wie «Schönster Abestärn» oder «Morgen kommt der Weihnachtsmann»');
-  same('Merklied ohne Arbeitsblatt', tip(find('int','r5'), 'down'), 'Abwärts wie «Familie Feuerstein» (Titelmelodie)');
+  { const own = SONGS.r5; SONGS.r5 = [['Lied A|Film','Lied B'], ['Lied C']];
+    same('Merklied ohne Arbeitsblatt', tip(find('int','r5'), 'sim'), 'Aufwärts wie «Lied A» (Film)'); SONGS.r5 = own; }
   same('Aufbau Dur', tip(find('tri','dur0')), '4 + 3 Halbtöne (g3 + k3). Klingt hell.');
   same('Umkehrung', tip(find('tri','dur1')), '3 + 5 Halbtöne (k3 + r4), Grundton oben. Klingt hell.');
   cfg.lang = 'en';
@@ -53,9 +52,6 @@
     const f = detectPitch(x, rate), off = f ? Math.abs(69 + 12*Math.log2(f/440) - m) : 99;
     same(`Tonhöhe ${m} bei ${rate} Hz`, off < .2 ? 'erkannt' : `daneben (${f})`, 'erkannt');
   }
-  // Verstimmte Aufnahme: 25 Hundertstel zu hoch wird erkannt, damit sie beim Spielen ausgeglichen wird
-  const off = offPitch({sampleRate:48000, getChannelData:() => Float32Array.from({length:60000}, (_, i) => .3*Math.sin(2*Math.PI*hz(60.25)*i/48000))}, 60);
-  same('verstimmte Aufnahme', off.toFixed(2), '0.25');
   same('Stille', String(detectPitch(new Float32Array(2048), 48000)), 'null');
   // Singen: ein künstliches Mikrofon liefert C-Dur, jeweils um so viele Halbtöne verschoben. Bewertet wird wie beim Nachsingen.
   function sing(shifts, dt = 40, times = 100) {
@@ -91,6 +87,11 @@
   dispatchEvent(new StorageEvent('storage', {key:'gehoer', newValue:'{"cat":"tri","mode":"echo","piano":"yamaha-c5","stats":{"int/hear/r5":{"right":3,"total":4,"err":0.1}}}'}));
   same('Fortschritt aus anderem Fenster', stat('r5').total, 4);
   same('Einstellungen aus anderem Fenster', [cfg.piano, cfg.cat, cfg.mode].join(), 'yamaha-c5,int,hear');
+  // Frei singen: immer aufwärts, vom tiefsten Ton aus und im Umfang der Stimme
+  for (const v of VOICES) { Object.assign(cfg, {cat:'int', mode:'sing', voice:v[0]}); let wrong = 0; ctx = {resume:() => new Promise(() => {})}; hush = () => {};
+    for (let k = 0; k < 200; k++) { S.self = true; next(); const [a, b] = S.q.targets; wrong += !(a < b && a >= v[3] && b <= v[4] && a === S.q.start); }
+    same('aufwärts ' + v[1], wrong, 0); }
+  S.phase = 'idle'; S.q = null; ctx = null; cfg.mode = 'hear';
   // Tutorial: Rückmeldung zur geratenen Antwort
   for (const [id, want] of [['g3','Richtig! '], ['k3','Nicht ganz, k3 ist 1 Halbton enger. '], ['r5','Nicht ganz, r5 ist 3 Halbtöne weiter. '], [undefined,'']]) { S.picked = id; same('geraten: ' + id, guessed(), want); }
   // Mikrofonwahl: [Standard-Mikrofon, gewählt]. Bluetooth wird ersetzt, alles andere bleibt.

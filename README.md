@@ -5,9 +5,9 @@ Intervalle, Dreiklänge und Vierklänge üben:
 - **Lernen:** alle Klänge anhören und vergleichen, ohne Punkte
 - **Erkennen:** hören und bestimmen
 - **Nachsingen:** hören, Ton für Ton nachsingen, bestimmen
-- **Frei singen:** ein Intervall ab einem Startton selbst singen (nur Intervalle)
+- **Frei singen:** ein Intervall ab dem unteren Ton aufwärts selbst singen (nur Intervalle)
 
-Beim ersten Öffnen erklärt ein kurzes Tutorial die App und zeigt, wo was ist. In den Einstellungen lässt es sich nochmals ansehen. Danach wählt man seine Stimmlage (Sopran, Alt, Tenor oder Bass) und den Klavierklang. Alle Aufgaben bleiben im Umfang der Stimme.
+Beim ersten Öffnen erklärt ein kurzes Tutorial die App und zeigt, wo was ist. In den Einstellungen lässt es sich nochmals ansehen. Danach wählt man seine Stimmlage (Sopran, Alt, Tenor oder Bass), den Klavierklang und die Schreibweise der Töne und Akkorde (deutsch oder englisch). Alle Aufgaben bleiben im Umfang der Stimme.
 
 Die Lösung zeigt den genauen Namen und die Töne, zum Beispiel C-Dur mit C, E und G (deutsch mit H und B, in den Einstellungen auch englisch mit B und B♭). In den Einstellungen lässt sich das ausschalten. Jede Linie auf dem Plakat ist ein Halbton. Dazu kommt eine Lernhilfe: die Liedanfänge vom Arbeitsblatt der Schule (in `script.js` mit * markiert) oder der Aufbau des Akkords. Oben auf der Startseite öffnet «Lieder» eine Übersicht mit bekannten Stücken zu jedem Intervall und Akkord, alle Klänge lassen sich dort anhören.
 
@@ -58,7 +58,7 @@ Archivo und Familjen Grotesk stehen unter der SIL Open Font License. Die Lizenzt
 
 ## Klavieraufnahmen
 
-Alle Aufnahmen sind gekürzt, gestimmt und in der Lautstärke angeglichen.
+Alle Aufnahmen sind gekürzt, gestimmt und in der Lautstärke angeglichen. Die Zahl vor jeder Aufnahme ist ihre gemessene Tonhöhe (60 = c′), damit gleicht die App kleine Verstimmungen aus.
 
 | Datei in `klaviere/` | Quelle | Lizenz |
 |---|---|---|

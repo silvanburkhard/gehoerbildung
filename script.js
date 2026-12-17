@@ -59,7 +59,6 @@ function tip(item, dir) {
   if (item.semis.length === 2) {
     const like = down => { const all = SONGS[item.id][+down], own = all.filter(x => x[0] === '*');
       return `${down ? 'Abwärts' : 'Aufwärts'} wie ${(own.length ? own : all.slice(0, 1)).map(x => { const [song, where] = x.replace('*', '').split('|'); return `«${song}»${where ? ` (${where})` : ''}`; }).join(' oder ')}`; };
-    if (dir === 'down') return like(true);
     return like(false) + (dir === 'sim' && SONGS[item.id][1][0][0] === '*' ? `. ${like(true)}` : '');
   }
   const g = gaps(item), root = ROOT[item.id], where = !root ? '' : root === item.semis.at(-1) ? ', Grundton oben' : ', Grundton in der Mitte';
@@ -99,7 +98,7 @@ const CHORD = {dur:r => `${r}-Dur`, moll:r => `${r.toLowerCase()}-Moll`, dim:r =
 const CHORD_EN = {...CHORD, dur:r => `${r} major`, moll:r => `${r} minor`, dim:r => `${r} dim`, aug:r => `${r} aug`};
 /* Name und Töne dessen, was in dieser Aufgabe erklingt, z. B. C-Dur und [E, G, C] (tiefster zuerst) */
 function named(item, q) {
-  const {root, tones} = spell(item, q.dir === 'down' ? q.start - item.semis.at(-1) : q.start), chord = cfg.lang === 'en' ? CHORD_EN : CHORD;
+  const {root, tones} = spell(item, q.start), chord = cfg.lang === 'en' ? CHORD_EN : CHORD;
   return {name: (chord[item.id] || chord[item.id.slice(0, -1)])?.(root) || item.big, tones};
 }
 
@@ -164,19 +163,12 @@ function fetchPiano(id) {
 }
 /* Schlägt das Laden fehl, bleibt der bisherige Klang (am Anfang der künstliche). Liefert, ob das gewählte Klavier spielt. */
 const busy = {};         // lädt gerade: nicht doppelt beginnen
-const loadPiano = (id = cfg.piano) => busy[id] ||= decodePiano(id).finally(() => { delete busy[id]; });
-/* Wie weit eine Aufnahme vom Sollton abweicht, in Halbtönen. Nicht jede Saite war genau gestimmt, das stört in Akkorden. */
-function offPitch(buf, m) {
-  const x = buf.getChannelData(0), rate = buf.sampleRate, found = [.3,.5,.7,.9,1.1].map(t => detectPitch(x.subarray(t*rate, t*rate + 4096), rate)).filter(Boolean)
-    .map(f => { const e = 69 + 12*Math.log2(f/440) - m; return e - 12*Math.round(e/12); }).sort((a,b) => a-b);
-  const d = found[found.length >> 1] || 0;      // mittlerer Wert, Ausreisser zählen nicht
-  return Math.abs(d) < .5 ? d : 0;
-}
+const loadPiano = (id = cfg.piano) => piano?.id === id ? Promise.resolve(true) : busy[id] ||= decodePiano(id).finally(() => { delete busy[id]; });
 async function decodePiano(id) {
   try {
     await fetchPiano(id);
-    const p = await Promise.all(Object.entries(KLAVIERE[id]).map(async ([m, b64]) => {
-      const buf = await ctx.decodeAudioData(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer); return {buf, m:+m + offPitch(buf, +m)}; }));
+    const p = await Promise.all(Object.entries(KLAVIERE[id]).map(async ([m, b64]) =>      // m: gemessene Tonhöhe, z. B. 42.187, damit verstimmte Saiten ausgeglichen werden
+      ({m:+m, buf:await ctx.decodeAudioData(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer)})));
     if (id === cfg.piano) piano = Object.assign(p, {id});   // inzwischen anders gewählt? Dann verwerfen.
     return true;
   } catch { return false; }
@@ -224,7 +216,7 @@ function ding(m) {
   });
   return 420;
 }
-const notesOf = (item, q) => item.semis.map(s => q.dir === 'down' ? q.start - s : q.start + s);
+const notesOf = (item, q) => item.semis.map(s => q.dir === 'down' ? q.start - s : q.start + s);      // abwärts nur in der Liederliste
 /* kind: 'sim' alle Töne zusammen, 'seq' nacheinander */
 function playAs(item, q, kind, delay, keep) {
   const n = notesOf(item, q), ms = kind === 'sim' ? play([n], {len:2.2, delay, keep}) : play(n.map(x => [x]), {delay, keep});
@@ -330,7 +322,7 @@ async function start(self) {
   const useMicNow = isSing() && !self;
   try {
     if (useMicNow) { await micOn(); if (me !== run) return; }
-    if (ctx && piano?.id !== cfg.piano && !busy[cfg.piano]) loading = patient(loadPiano());      // beim letzten Mal fehlgeschlagen: nochmals versuchen
+    if (ctx) loading = patient(loadPiano());      // beim letzten Mal fehlgeschlagen: nochmals versuchen
     await audio();
     if (me !== run) return;
     if (useMicNow) micWire();
@@ -351,9 +343,7 @@ function next() {
   if (cfg.mode === 'learn') return show(DATA[cfg.cat].items[0]);
   if (S.q) S.color = (S.color + 1 + Math.floor(Math.random()*(COLORS-1))) % COLORS;   // nächstes Plakat, andere Farbe
   const item = pickItem(S.q?.item.id), top = item.semis.at(-1);
-  const dir = cfg.mode !== 'sing' ? 'sim' : Math.random() < .5 ? 'up' : 'down';
-  const [,,, from, to] = voice(), low = from + Math.floor(Math.random()*(to - top - from + 1));
-  const q = {item, dir, start: dir === 'down' ? low+top : low};
+  const [,,, from, to] = voice(), q = {item, dir: cfg.mode === 'sing' ? 'up' : 'sim', start: from + Math.floor(Math.random()*(to - top - from + 1))};
   q.targets = notesOf(item, q);
   q.tones = q.targets.map(() => '');           // '' | 'ok' | 'help' (Lösung vorher gehört) | 'skip'
   Object.assign(q, {step:0, shift:null, heard:false, held:0, lastHit:0, hist:[]});
@@ -499,9 +489,9 @@ function drawHidden(n) {
 }
 /* Lösung oder Vergleich: Scheiben auf ihrer Tonhöhe */
 function drawItem(item, q) {
-  const nm = named(item, q), other = item !== q.item, n = item.semis.length, down = q.dir === 'down';
+  const nm = named(item, q), other = item !== q.item, n = item.semis.length;
   S.view = item;                 // die beiden Knöpfe spielen, was gezeigt wird
-  $('poster').classList.toggle('other', other); $('art').className = down ? 'down' : '';
+  $('poster').classList.toggle('other', other); $('art').className = '';
   title(cfg.names ? nm.name : item.big);
   $('sub').textContent = cfg.cat === 'int' ? `${item.name}, ${semi(item.semis[1])}` : item.small.replace('Umk.', 'Umkehrung')
     || (item.name.endsWith('Grundstellung') || item.name === item.big ? '' : item.name);
@@ -510,12 +500,12 @@ function drawItem(item, q) {
   discs.forEach((d, i) => {
     d.hidden = i >= n; if (i >= n) return;
     const s = item.semis[i], step = s ? item.labels?.[s] || SHORT[s] : '';
-    const t = document.createElement('span'); t.append(...glyphs(cfg.names ? nm.tones[down ? n-1-i : i] : step)); d.replaceChildren(t);
+    const t = document.createElement('span'); t.append(...glyphs(cfg.names ? nm.tones[i] : step)); d.replaceChildren(t);
     if (cfg.names && step) { const e = document.createElement('small'); e.textContent = step; d.append(e); }
-    if (i) { const e = document.createElement('b'); e.textContent = `+${gaps(item)[i-1]}`.replace('+', down ? '−' : '+'); d.append(e); }
-    d.style.cssText = `--n:${i};--x:${i/(n-1)};--y:${(down ? 12-s : s)/12}`;
+    if (i) { const e = document.createElement('b'); e.textContent = `+${gaps(item)[i-1]}`; d.append(e); }
+    d.style.cssText = `--n:${i};--x:${i/(n-1)};--y:${s/12}`;
   });
-  drawPath(item.semis.map((s, i) => [i/(n-1), down ? 12-s : s]));
+  drawPath(item.semis.map((s, i) => [i/(n-1), s]));
 }
 function drawTuner() { $('art').className = 'tune'; drawPath([]); discs.forEach(d => { d.hidden = true; }); }
 function showVoice(d, text, hit) {
@@ -528,7 +518,6 @@ function showVoice(d, text, hit) {
 function btn(label, fn, primary) {
   const b = document.createElement('button'); b.className = 'btn' + (primary ? ' primary' : ''); b.textContent = label; b.onclick = fn; return b;
 }
-const ARROW = {up:'↑', down:'↓'};
 const DOTS = {sim:[[10,4],[10,10],[10,16]], seq:[[4,16],[10,10],[16,4]]};
 function playBtn(kind) {
   const text = kind === 'sim' ? 'Zusammen' : 'Nacheinander';
@@ -571,8 +560,8 @@ function render() {
   let big = '', sub = '', verdict = '';
   if (phase === 'ask') big = DATA[cfg.cat].ask;
   else if (phase === 'sing' && mode === 'sing') {
-    big = `${q.item.name[0].toUpperCase()}${q.item.name.slice(1)}\u00a0${ARROW[q.dir]}`;      // geschützter Abstand: der Pfeil steht nie allein
-    sub = S.self ? (q.heard ? 'Getroffen?' : 'Singen, dann Lösung hören') : q.step ? 'Sing den Zielton' : 'Sing den Startton';
+    big = `${q.item.name[0].toUpperCase()}${q.item.name.slice(1)}`;
+    sub = S.self ? (q.heard ? 'Getroffen?' : 'Singen, dann Lösung hören') : q.step ? 'Sing den oberen Ton' : 'Sing den Startton';
   } else if (phase === 'sing') {
     big = S.self ? 'Sing nach' : q.step ? 'Nächster Ton' : 'Tiefster Ton'; sub = S.self ? 'Vom tiefsten zum höchsten Ton' : '';
   } else if (done) verdict = S.solved ? '✓ Richtig' : S.picked === q.item.id ? '✓ Erkannt, aber nicht alles gesungen'
@@ -688,7 +677,7 @@ function drawGuide() {
   hint.style.top = Math.max(8, Math.min(H - tall - 8, fits ? below : r.top)) + 'px';
   row.lastChild.focus({preventScroll:true});
 }
-/* Beim ersten Öffnen: zuerst die Stimmlage, dann das Klavier. Gespeichert wird die Stimme erst am Schluss, sie zeigt auch, dass alles gewählt ist. */
+/* Beim ersten Öffnen: zuerst die Stimmlage, dann das Klavier und die Schreibweise. Gespeichert wird die Stimme erst am Schluss, sie zeigt auch, dass alles gewählt ist. */
 function welcome() {
   if ($('voices').childElementCount) return;
   let id = '';
@@ -703,10 +692,14 @@ function welcome() {
     $('voices').querySelector(':checked')?.focus({preventScroll:true});
   };
   const askPiano = () => {
-    step('Dein Klavier?', 'Klavier', 'Tippe ein Klavier an, um es zu hören. Stimme und Klavier kannst du später in den Einstellungen ändern.', pianoRows(),
-      btn('Zurück', askVoice), btn('Fertig', () => { run++; cfg.voice = id; save(); if (ctx) hush(); $('voices').replaceChildren(); location.replace('#'); render(); }, true));
+    step('Dein Klavier?', 'Klavier', 'Tippe ein Klavier an, um es zu hören.', pianoRows(), btn('Zurück', askVoice), btn('Weiter', askLang, true));
     $('voices').querySelector(':checked').focus({preventScroll:true});
-    choosePiano(cfg.piano);      // gleich vorspielen: das gewählte lässt sich nicht nochmals antippen
+    choosePiano(cfg.piano);      // gleich vorspielen
+  };
+  const askLang = () => {
+    step('H oder B?', 'Schreibweise', 'So schreibt die App Töne und Akkorde. Stimme, Klavier und Schreibweise kannst du später in den Einstellungen ändern.', langRows(save),
+      btn('Zurück', askPiano), btn('Fertig', () => { run++; cfg.voice = id; save(); if (ctx) hush(); $('voices').replaceChildren(); location.replace('#'); render(); }, true));
+    $('voices').querySelector(':checked').focus({preventScroll:true});
   };
   askVoice();
 }
@@ -718,9 +711,10 @@ function togglePhones() {
 }
 
 /* ---------- Einstellungen ---------- */
+/* Bei einer Auswahl zählt jeder Tipp, auch auf das schon Gewählte: So hört man Klavier und Stimme nochmals. */
 function check(type, name, label, note, on, fn) {
   const l = document.createElement('label'), s = document.createElement('span'), e = document.createElement('em'), i = document.createElement('input');
-  s.append(...glyphs(label)); e.append(...glyphs(note)); i.type = type; i.name = name; i.checked = on; i.onchange = () => fn(i); l.append(s, e, i); return l;
+  s.append(...glyphs(label)); e.append(...glyphs(note)); i.type = type; i.name = name; i.checked = on; i[type === 'radio' ? 'onclick' : 'onchange'] = () => fn(i); l.append(s, e, i); return l;
 }
 function group(title, rows) {
   const f = document.createElement('section'), h = document.createElement('h3'), d = document.createElement('div');
@@ -743,15 +737,20 @@ const voiceRows = (current, pick) => VOICES.map(([id, name, note, from, to]) => 
 /* Auswahl des Klaviers. Der Ladestand steht in der Zeile selbst, damit sich nichts verschiebt. */
 const pianoRows = () => PIANOS.map(([id,l,n]) => {
   const row = check('radio', 'piano', l, n, cfg.piano === id, () => choosePiano(id)); row.lastChild.value = id; row.children[1].setAttribute('role', 'status'); return row; });
+/* Auswahl der Schreibweise, mit denselben Beispielen: fis-Moll, H und B */
+const langRows = done => [['de','Deutsch','fis-Moll, H, B'], ['en','Englisch','F♯ minor, B, B♭']].map(([id, l, n]) =>
+  check('radio', 'lang', l, n, cfg.lang === id, () => { cfg.lang = id; done(); }));
 let dirty = false;
 async function choosePiano(id) {
   cfg.piano = id; save();
   const note = t => { const row = document.querySelector(`input[name=piano][value=${id}]`)?.parentNode; if (row) row.children[1].textContent = t || PIANOS.find(p => p[0] === id)[2]; };
   note('Wird geladen …');
-  const on = audio(), p = loadPiano(id); loading = patient(p);
+  if (ctx) loading = patient(loadPiano(id));      // zuerst, sonst wartet audio() noch auf das vorige Klavier
+  const on = audio(), p = loadPiano(id);
   await on; const ok = await p;
   note(ok ? '' : 'Laden fehlgeschlagen');
-  if (ok && cfg.piano === id && ($('sheet').open || $('voices').querySelector('[name=piano]')) && !loopTimer) play([[60,64,67]], {len:2.2});   // läuft der Klang schon, wechselt er beim nächsten Anschlag
+  if (!ok || cfg.piano !== id || !$('sheet').open && !$('voices').querySelector('[name=piano]')) return;
+  if (loopTimer) { hush(); loop(true); } else play([[60,64,67]], {len:2.2});      // läuft beim Singen schon ein Klang, beginnt er mit dem neuen Klavier von vorn
 }
 function openSheet() {
   dirty = false;
@@ -766,8 +765,7 @@ function openSheet() {
         cfg.on[cfg.cat] = n; dirty = true; save(); });
   }));
   const piano = fold('Klavier', () => PIANOS.find(p => p[0] === cfg.piano).slice(1).join(', '), pianoRows());
-  const spelling = fold('Schreibweise', () => cfg.lang === 'de' ? 'Deutsch' : 'Englisch', [['de','Deutsch','fis-Moll, H, B'], ['en','Englisch','F♯ minor, B, B♭']].map(([id, l, n]) =>
-    check('radio', 'lang', l, n, cfg.lang === id, () => { cfg.lang = id; redraw(); })));
+  const spelling = fold('Schreibweise', () => cfg.lang === 'de' ? 'Deutsch' : 'Englisch', langRows(redraw));
 
   const t = btn('Tutorial ansehen', () => { dirty = false; $('sheet').close(); leave(); tour(0); }); t.id = 'again'; t.className = 'item';
   const r = btn('Fortschritt löschen', () => {
@@ -779,7 +777,7 @@ function openSheet() {
   $('sheetBody').replaceChildren(
     group('Üben', [choice, piano, flip('names', 'Ton- und Akkordnamen', '', cfg.names, box => { cfg.names = box.checked; redraw(); }), spelling]),
     group('Singen', [
-      fold('Stimme', () => voice()[1], voiceRows(cfg.voice, id => { cfg.voice = id; dirty = true; save(); })),
+      fold('Stimme', () => voice()[1], voiceRows(cfg.voice, id => { dirty ||= id !== cfg.voice; cfg.voice = id; save(); })),
       flip('phones', 'Kopfhörer', 'Klang läuft mit', cfg.phones, box => { cfg.phones = box.checked; dirty ||= isSing(); save(); }),
       flip('ding', 'Signal bei Treffer', '', cfg.ding, box => { cfg.ding = box.checked; save(); if (box.checked) audio().then(() => ding(72)); }),
       flip('nomic', 'Ohne Mikrofon', '', cfg.nomic, box => { cfg.nomic = box.checked; dirty ||= isSing(); save(); })]),
@@ -852,6 +850,7 @@ addEventListener('storage', e => {
   if (!e.newValue) return location.reload();
   const {cat, mode, phones} = cfg;
   try { cfg = {...cfg, ...JSON.parse(e.newValue), cat, mode}; } catch {}
+  if (ctx) loading = patient(loadPiano());
   if (cfg.phones !== phones && S.phase === 'sing') leave();      // der Dauerklang passt nicht mehr
 });
 /* #start: Tutorial schon gesehen, aber noch keine Stimme gewählt (zum Beispiel zurück vom Datenschutz). Danach weg damit, sonst fehlt es beim Teilen der Adresse. */
