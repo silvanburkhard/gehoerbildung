@@ -56,7 +56,7 @@ const CHARACTER = {dur:'hell', moll:'dunkel', dim:'eng und gespannt', aug:'schwe
 const semi = n => `${n} ${n === 1 ? 'Halbton' : 'Halbtöne'}`;
 const gaps = item => item.semis.slice(1).map((s, i) => s - item.semis[i]);      // Abstände von Ton zu Ton
 function tip(item, dir) {
-  if (item.id in INTERVAL) {
+  if (item.semis.length === 2) {
     const like = down => { const all = SONGS[item.id][+down], own = all.filter(x => x[0] === '*');
       return `${down ? 'Abwärts' : 'Aufwärts'} wie ${(own.length ? own : all.slice(0, 1)).map(x => { const [song, where] = x.replace('*', '').split('|'); return `«${song}»${where ? ` (${where})` : ''}`; }).join(' oder ')}`; };
     if (dir === 'down') return like(true);
@@ -81,7 +81,7 @@ function noteName(letter, acc) {
 const write = (letter, acc) => cfg.lang === 'en' ? 'CDEFGAB'[letter] + (acc < 0 ? '♭' : '♯').repeat(Math.abs(acc)) : noteName(letter, acc);
 /* Schreibt die Töne so, dass möglichst wenige Vorzeichen nötig sind. low: tiefster Ton (MIDI) */
 function spell(item, low) {
-  const isInt = item.id in INTERVAL, off = ROOT[item.id] || 0, root = (low + off) % 12;
+  const isInt = item.semis.length === 2, off = ROOT[item.id] || 0, root = (low + off) % 12;
   const rel = item.semis.map(s => isInt ? s : (s - off + 12) % 12), steps = isInt ? STEP_INT : STEP;
   let best;
   LETTERS.forEach(([, pc], l) => {
@@ -94,7 +94,6 @@ function spell(item, low) {
   });
   return best;
 }
-const INTERVAL = Object.fromEntries(DATA.int.items.map(i => [i.id, 1]));
 const CHORD = {dur:r => `${r}-Dur`, moll:r => `${r.toLowerCase()}-Moll`, dim:r => `${r} verm.`, aug:r => `${r} überm.`, sus4:r => `${r} sus4`,
   maj7:r => `${r}maj7`, dom7:r => `${r}7`, m7:r => `${r}m7`, m7b5:r => `${r}m7♭5`};
 const CHORD_EN = {...CHORD, dur:r => `${r} major`, moll:r => `${r} minor`, dim:r => `${r} dim`, aug:r => `${r} aug`};
@@ -248,10 +247,11 @@ async function micOn() {
   useMic(s);
   if (phones()) await useBuiltInMic();
 }
+const samples = rate => rate > 50000 ? 4096 : 2048;      // genug Zeit für die tiefsten Töne, auch bei 96 000 Hz
 function micWire() {
   if (mic.src) return;
   mic.src = ctx.createMediaStreamSource(mic.stream);
-  mic.an = ctx.createAnalyser(); mic.an.fftSize = 2048; mic.buf = new Float32Array(2048);
+  mic.an = ctx.createAnalyser(); mic.an.fftSize = samples(ctx.sampleRate); mic.buf = new Float32Array(mic.an.fftSize);
   const mute = ctx.createGain(); mute.gain.value = 0;
   mic.src.connect(mic.an).connect(mute).connect(ctx.destination);
 }
@@ -432,16 +432,17 @@ function finish(ok) {
 
 let backTimer = 0;       // läuft, solange nach einer falschen Antwort noch diese gezeigt wird
 function answer(id) {
-  const q = S.q, chosen = find(cfg.cat, id);
+  const me = run, q = S.q, chosen = find(cfg.cat, id);
   if (S.phase === 'learn') return show(chosen);
   clearTimeout(backTimer); backTimer = 0;
-  if (S.phase === 'done') return audio().then(() => { playItem(chosen, q); drawItem(chosen, q); });
+  if (S.phase === 'done') return audio().then(() => { if (me !== run) return; playItem(chosen, q); drawItem(chosen, q); });
   S.picked = id;
   const right = id === q.item.id, sangAll = S.self || cfg.mode !== 'echo' || q.tones.every(t => t === 'ok');
   finish(right && sangAll);
   audio().then(() => {
+    if (me !== run) return;      // inzwischen geschlossen
     if (right) return playItem(q.item, q);
-    const me = run, ms = playItem(chosen, q);           // erst deine Antwort, dann die richtige
+    const ms = playItem(chosen, q);           // erst deine Antwort, dann die richtige
     playItem(q.item, q, ms/1000 + .35, true);
     drawItem(chosen, q);
     backTimer = setTimeout(() => { backTimer = 0; if (me === run && S.phase === 'done') drawItem(q.item, q); }, ms + 350);
@@ -775,9 +776,9 @@ function openSheet() {
     group('Üben', [choice, piano, flip('names', 'Ton- und Akkordnamen', '', cfg.names, box => { cfg.names = box.checked; redraw(); }), spelling]),
     group('Singen', [
       fold('Stimme', () => voice()[1], voiceRows(cfg.voice, id => { cfg.voice = id; dirty = true; save(); })),
-      flip('phones', 'Kopfhörer', 'Klang läuft mit', cfg.phones, box => { cfg.phones = box.checked; dirty = true; save(); }),
+      flip('phones', 'Kopfhörer', 'Klang läuft mit', cfg.phones, box => { cfg.phones = box.checked; dirty ||= isSing(); save(); }),
       flip('ding', 'Signal bei Treffer', '', cfg.ding, box => { cfg.ding = box.checked; save(); if (box.checked) audio().then(() => ding(72)); }),
-      flip('nomic', 'Ohne Mikrofon', '', cfg.nomic, box => { cfg.nomic = box.checked; dirty = true; save(); })]),
+      flip('nomic', 'Ohne Mikrofon', '', cfg.nomic, box => { cfg.nomic = box.checked; dirty ||= isSing(); save(); })]),
     group('Mehr', [t, l, r]));
   $('sheet').showModal();
 }
@@ -841,11 +842,13 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && (mic.stream || loopTimer)) leave(); });
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });      // nach «Alle Daten löschen» nichts Altes aus dem Speicher holen
-/* Ein anderes Fenster hat gespeichert: Fortschritt übernehmen, sonst überschreiben sie sich. Alles gelöscht? Dann neu beginnen. */
+/* Ein anderes Fenster hat gespeichert: Fortschritt und Einstellungen übernehmen, sonst überschreiben sie sich. Thema und Übung bleiben. Alles gelöscht? Dann neu beginnen. */
 addEventListener('storage', e => {
   if (e.key && e.key !== 'gehoer') return;
   if (!e.newValue) return location.reload();
-  try { cfg.stats = JSON.parse(e.newValue).stats || {}; } catch {}
+  const {cat, mode, phones} = cfg;
+  try { cfg = {...cfg, ...JSON.parse(e.newValue), cat, mode}; } catch {}
+  if (cfg.phones !== phones && S.phase === 'sing') leave();      // der Dauerklang passt nicht mehr
 });
 /* #start: Tutorial schon gesehen, aber noch keine Stimme gewählt (zum Beispiel zurück vom Datenschutz). Danach weg damit, sonst fehlt es beim Teilen der Adresse. */
 if (cfg.voice && location.hash) location.replace('#');

@@ -48,8 +48,8 @@
   }
   cfg.lang = 'de';
   // Künstliche Töne vom tiefsten Bass- bis zum höchsten Sopranton, erlaubt sind 0,2 Halbtöne Abweichung
-  for (const rate of [44100, 48000, 96000]) for (const m of [41, 48, 60, 69, 79]) {
-    const x = Float32Array.from({length:2048}, (_, i) => .3*Math.sin(2*Math.PI*hz(m)*i/rate) + .15*Math.sin(4*Math.PI*hz(m)*i/rate));
+  for (const rate of [44100, 48000, 96000]) for (const m of [40.7, 41, 48, 60, 69, 79]) {
+    const x = Float32Array.from({length:samples(rate)}, (_, i) => .3*Math.sin(2*Math.PI*hz(m)*i/rate) + .15*Math.sin(4*Math.PI*hz(m)*i/rate));
     const f = detectPitch(x, rate), off = f ? Math.abs(69 + 12*Math.log2(f/440) - m) : 99;
     same(`Tonhöhe ${m} bei ${rate} Hz`, off < .2 ? 'erkannt' : `daneben (${f})`, 'erkannt');
   }
@@ -85,9 +85,23 @@
   Object.assign(cfg, {cat:'int', mode:'hear', stats:{'int/hear/k2':{right:0,total:9,err:1}, 'int/hear/g2':{right:9,total:9,err:0}}}); cfg.on.int = ['k2','g2'];
   let weak = 0; for (let k = 0; k < 2000; k++) weak += pickItem().id === 'k2';      // erwartet: 6 von 7
   same('schwache Klänge kommen häufiger', weak > 1500, true);
-  dispatchEvent(new StorageEvent('storage', {key:'gehoer', newValue:'{"stats":{"int/hear/r5":{"right":3,"total":4,"err":0.1}}}'}));
+  dispatchEvent(new StorageEvent('storage', {key:'gehoer', newValue:'{"cat":"tri","mode":"echo","piano":"yamaha-c5","stats":{"int/hear/r5":{"right":3,"total":4,"err":0.1}}}'}));
   same('Fortschritt aus anderem Fenster', stat('r5').total, 4);
+  same('Einstellungen aus anderem Fenster', [cfg.piano, cfg.cat, cfg.mode].join(), 'yamaha-c5,int,hear');
   // Tutorial: Rückmeldung zur geratenen Antwort
   for (const [id, want] of [['g3','Richtig! '], ['k3','Nicht ganz, k3 ist 1 Halbton enger. '], ['r5','Nicht ganz, r5 ist 3 Halbtöne weiter. '], [undefined,'']]) { S.picked = id; same('geraten: ' + id, guessed(), want); }
-  report.textContent = bad.length ? `${bad.length} von ${n} falsch\n\n${bad.join('\n')}` : `Alle ${n} Prüfungen bestanden`;
+  // Start: das Mikrofon scheitert, einmal an der Erlaubnis, einmal beim Verbinden mit dem Ton. Danach muss alles wieder frei sein.
+  (async () => {
+    let open = 0; const track = {stop() { open--; }}, stream = {getTracks:() => [track], getAudioTracks:() => [track]};
+    const fail = (what, name) => { throw new DOMException(what, name); };
+    Object.assign(cfg, {mode:'echo', phones:false}); piano = {id:cfg.piano};
+    ctx = {state:'running', createMediaStreamSource:() => fail('Abtastrate', 'NotSupportedError')};
+    for (const [what, getUserMedia, want] of [['Mikrofon blockiert', async () => fail('', 'NotAllowedError'), 'Das Mikrofon ist blockiert. Erlaube es im Browser.'],
+      ['Mikrofon nicht verbunden', async () => { open++; return stream; }, 'Das Mikrofon lässt sich nicht starten. Lade die Seite neu.']]) {
+      Object.defineProperty(navigator, 'mediaDevices', {value:{getUserMedia}, configurable:true});
+      S.phase = 'idle'; ctx.currentTime = 0; $('home').inert = true; await start(false);
+      same(what, `${S.err} frei: ${!$('home').inert}, offen: ${open}`, `${want} frei: true, offen: 0`);
+    }
+    report.textContent = bad.length ? `${bad.length} von ${n} falsch\n\n${bad.join('\n')}` : `Alle ${n} Prüfungen bestanden`;
+  })().catch(e => { report.textContent = 'Fehler: ' + e.message; });
 </script>

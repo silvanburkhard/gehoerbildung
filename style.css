@@ -23,7 +23,6 @@ header{display:flex;align-items:center;gap:.5rem;min-height:2.75rem}
 #score{flex:1;font-weight:700;font-size:1.25rem;padding-left:.25rem}
 .round{flex:none;width:2.75rem;height:2.75rem;border-radius:50%;background:var(--grey);display:grid;place-items:center}
 .round svg{width:1.5rem;height:1.5rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-.round[aria-pressed=true]{background:var(--white);color:var(--black)}
 
 /* Start: ein Plakat pro Übung */
 #home{flex:1;display:flex;flex-direction:column;gap:.75rem}
@@ -99,7 +98,7 @@ header{display:flex;align-items:center;gap:.5rem;min-height:2.75rem}
 .btn.primary,#pair .btn.on{background:var(--white);color:var(--black)}
 .btn:disabled{opacity:.4;cursor:default}
 .btn:active,.ans:active,.card:active,.round:active{opacity:.75}
-@media (max-width:22rem){#logo{font-size:1.875rem} #songsOpen{padding:0 .75rem} .btn{font-size:.9375rem;gap:.3rem}}
+@media (max-width:22rem){#logo{font-size:1.875rem} .btn{font-size:.9375rem;gap:.3rem}}
 .btn kbd{display:none}
 #cap{color:var(--muted);font-size:.875rem;text-align:center;margin-bottom:-.25rem}
 #answers{display:grid;gap:.375rem}
@@ -218,7 +217,7 @@ dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0 auto;pad
 }
 @media (min-width:100rem) and (min-height:50rem){.card i,#home:has(#error:not(:empty)) .card i{--s:1.7}}
 @media (hover:hover) and (pointer:fine){
-  .btn:not(:disabled):not(.primary):not(.on):hover,.ans:not(.good):not(.bad):not([aria-pressed=true]):hover,.round:not([aria-pressed=true]):hover,.cats button:not([aria-pressed=true]):hover{background:#333}
+  .btn:not(:disabled):not(.primary):not(.on):hover,.ans:not(.good):not(.bad):not([aria-pressed=true]):hover,.round:hover,.cats button:not([aria-pressed=true]):hover{background:#333}
   .card i{transition:transform .25s ease-out} .card:hover i{transform:scale(1.08)}
 }
 @media (hover:hover) and (pointer:fine) and (min-width:88rem){.btn kbd{display:inline;font:inherit;font-size:.8em;font-weight:500;opacity:.6;margin-left:.25rem}}
