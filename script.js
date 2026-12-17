@@ -183,17 +183,17 @@ function hush() {
   sounding = []; mark('');
 }
 /* groups: Liste von Tongruppen, die nacheinander klingen. Liefert die Dauer in ms. */
-function play(groups, {step=.75, len=1, delay=.05, keep=false} = {}) {
+function play(groups, {step=.75, len=1, delay=.05, keep=false, vol=1} = {}) {
   if (!keep) hush();
   const t0 = ctx.currentTime + delay;
   groups.forEach((notes, k) => notes.forEach(m => {
     const g = ctx.createGain(), t = t0 + k*step; let o;
     if (piano) {
-      const s = piano.reduce((a,b) => Math.abs(b.m-m) < Math.abs(a.m-m) ? b : a), peak = .8/Math.sqrt(notes.length);
+      const s = piano.reduce((a,b) => Math.abs(b.m-m) < Math.abs(a.m-m) ? b : a), peak = vol*.8/Math.sqrt(notes.length);
       o = ctx.createBufferSource(); o.buffer = s.buf; o.playbackRate.value = 2 ** ((m-s.m)/12);
       g.gain.setValueAtTime(peak, t); g.gain.setValueAtTime(peak, t+len-.3); g.gain.exponentialRampToValueAtTime(peak*.001, t+len);   // weich gedämpft
     } else {
-      const peak = .32/Math.sqrt(notes.length);
+      const peak = vol*.32/Math.sqrt(notes.length);
       o = ctx.createOscillator(); o.setPeriodicWave(wave); o.frequency.value = hz(m);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t+.012);
       g.gain.exponentialRampToValueAtTime(peak*.3, t+len*.75); g.gain.linearRampToValueAtTime(0, t+len);
@@ -297,14 +297,15 @@ let run = 0, timer = 0;
 const isSing = () => cfg.mode === 'echo' || cfg.mode === 'sing';
 const phones = () => cfg.phones && cfg.mode === 'echo';   // Klang läuft weiter, während gesungen wird
 
-/* Wiederholt den ganzen Klang, bis alle Töne gesungen sind. */
+/* Kopfhörer: wiederholt den ganzen Klang, bis alle Töne gesungen sind. Einmal normal laut, danach leise, damit man sich selbst hört. */
 let loopTimer = 0, loopKind = 'sim';
-function loop(on, wait=0) {
+function loop(on, wait=0, vol=1) {
   clearTimeout(loopTimer); loopTimer = 0;
   if (!on) return;
   const me = run, n = S.q.targets.length, seq = loopKind === 'seq', tick = () => {
     if (me !== run || S.phase !== 'sing') { loopTimer = 0; return; }
-    if (seq) play(S.q.targets.map(x => [x]), {keep:true}); else play([S.q.targets], {len:2.9, keep:true});
+    if (seq) play(S.q.targets.map(x => [x]), {keep:true, vol}); else play([S.q.targets], {len:2.9, keep:true, vol});
+    vol = .35;
     loopTimer = setTimeout(tick, seq ? n*750 + 600 : 2600);
   };
   loopTimer = setTimeout(tick, wait);
@@ -373,9 +374,8 @@ async function replay() {
 async function hear(kind) {
   const me = run; await audio(); if (me !== run) return;
   const q = S.q; q.held = 0; q.hist = [];
-  if (phones() && S.phase === 'sing') {            // Dauerklang: wechseln oder anhalten
-    const stop = loopTimer && loopKind === kind;
-    loop(false); hush(); loopKind = kind; if (!stop) loop(true); return render();
+  if (phones() && S.phase === 'sing') {            // Dauerklang: wählen, was sich wiederholt
+    hush(); loopKind = kind; loop(true); return render();
   }
   if (cfg.mode === 'sing' && S.phase === 'sing') { q.heard = true; if (S.self) render(); }
   if (backTimer) { clearTimeout(backTimer); backTimer = 0; drawItem(q.item, q); }      // mitten in «erst deine, dann die richtige»: gleich zur Lösung
@@ -390,7 +390,7 @@ function listen(now, dt) {
   mic.an.getFloatTimeDomainData(mic.buf);
   const f = detectPitch(mic.buf, ctx.sampleRate);
   if (f) { q.hist.push(69 + 12*Math.log2(f/440)); if (q.hist.length > 5) q.hist.shift(); q.lastSound = now; }
-  else if (now - (q.lastSound || 0) > GAP) { q.hist = []; q.held = 0; return showVoice(null, 'Sing jetzt'); }
+  else if (now - (q.lastSound || 0) > GAP) { q.hist = []; q.held = 0; return showVoice(null, phones() ? 'Sing mit' : 'Sing jetzt'); }
   if (!q.hist.length) return;
   const m = [...q.hist].sort((a,b) => a-b)[q.hist.length >> 1];
   let d = m - q.targets[q.step];
@@ -448,7 +448,7 @@ function answer(id) {
 async function help() {           // nur den gesuchten Ton
   const me = run; await audio(); if (me !== run) return;
   play([[S.q.targets[S.q.step]]], {len:1.2}); S.q.deafTo = quietAt;      // der Lautsprecher darf nicht als Gesang zählen
-  if (loopTimer) loop(true, 1400);
+  if (loopTimer) loop(true, 1400, .35);
 }
 
 /* ---------- Darstellung ---------- */
@@ -516,11 +516,10 @@ function btn(label, fn, primary) {
 const ARROW = {up:'↑', down:'↓'};
 const DOTS = {sim:[[10,4],[10,10],[10,16]], seq:[[4,16],[10,10],[16,4]]};
 function playBtn(kind) {
-  const looping = loopTimer && loopKind === kind, text = looping ? 'Anhalten' : kind === 'sim' ? 'Zusammen' : 'Nacheinander';
-  const b = btn('', () => hear(kind)); b.dataset.id = kind; b.classList.toggle('on', !!looping || marked === kind);
-  b.innerHTML = `<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">${looping ? '<rect x="4" y="4" width="12" height="12" rx="2"/>'
-    : DOTS[kind].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2.7"/>`).join('')}</svg>${text}<kbd>${kind === 'sim' ? 'Leertaste' : 'N'}</kbd>`;
-  b.setAttribute('aria-label', looping ? 'Klang anhalten' : kind === 'sim' ? 'Alle Töne zusammen abspielen' : 'Töne nacheinander abspielen');
+  const text = kind === 'sim' ? 'Zusammen' : 'Nacheinander';
+  const b = btn('', () => hear(kind)); b.dataset.id = kind; b.classList.toggle('on', kind === (marked || (loopTimer && loopKind)));
+  b.innerHTML = `<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">${DOTS[kind].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2.7"/>`).join('')}</svg>${text}<kbd>${kind === 'sim' ? 'Leertaste' : 'N'}</kbd>`;
+  b.setAttribute('aria-label', kind === 'sim' ? 'Alle Töne zusammen abspielen' : 'Töne nacheinander abspielen');
   return b;
 }
 const CARD = {learn:'Anhören, vergleichen', hear:'Hören, antippen', echo:'Hören, nachsingen', sing:'Ohne Vorlage singen'};
@@ -562,6 +561,7 @@ function render() {
     cap = S.self ? 'Lösung' : 'Lösung (zählt als Hilfe)';
   } else if (phase === 'sing') {
     big = S.self ? 'Sing nach' : q.step ? 'Nächster Ton' : 'Tiefster Ton'; sub = S.self ? 'Vom tiefsten zum höchsten Ton' : '';
+    if (phones() && !S.self) cap = 'Nur mit Kopfhörern, sonst hört das Mikrofon mit';
   } else if (done) verdict = S.solved ? '✓ Richtig' : S.picked === q.item.id ? '✓ Erkannt, aber nicht alles gesungen'
       : S.picked ? wrong(q) : q.tones.includes('help') && !q.tones.includes('skip') ? 'Mit Hilfe' : '✗ Daneben';
   $('poster').className = `p${S.color}`;
@@ -772,7 +772,7 @@ function openSheet() {
     group('Üben', [choice, piano, flip('names', 'Ton- und Akkordnamen', '', cfg.names, box => { cfg.names = box.checked; redraw(); }), spelling]),
     group('Singen', [
       fold('Stimme', () => voice()[1], voiceRows(cfg.voice, id => { cfg.voice = id; dirty = true; save(); })),
-      flip('phones', 'Ich trage Kopfhörer', 'Klang läuft mit', cfg.phones, box => { cfg.phones = box.checked; dirty = true; save(); }),
+      flip('phones', 'Kopfhörer', 'Klang läuft mit', cfg.phones, box => { cfg.phones = box.checked; dirty = true; save(); }),
       flip('ding', 'Signal bei Treffer', '', cfg.ding, box => { cfg.ding = box.checked; save(); if (box.checked) audio().then(() => ding(72)); }),
       flip('nomic', 'Ohne Mikrofon', '', cfg.nomic, box => { cfg.nomic = box.checked; dirty = true; save(); })]),
     group('Mehr', [t, l, r]));

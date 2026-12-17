@@ -24,6 +24,10 @@ Die Knöpfe «Zusammen» und «Nacheinander» spielen die Töne gleichzeitig ode
 | `schriften/` | Archivo und Familjen Grotesk, lokal eingebunden |
 | `icon.svg`, `icon.png` | Symbol für Browser-Tab und Home-Bildschirm |
 
+## Kopfhörer
+
+Beim Nachsingen schaltet «Kopfhörer» oben den Dauerklang ein: Der Klang wiederholt sich leise, während man die Töne dazu singt. «Zusammen» und «Nacheinander» bestimmen, wie er sich wiederholt. Ohne Kopfhörer hört das Mikrofon das Klavier mit und bewertet falsch.
+
 ## Signal
 
 Trifft man beim Singen einen Ton, erklingt ein kurzes Signal. In den Einstellungen lässt es sich mit «Signal bei Treffer» ausschalten.
