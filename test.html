@@ -93,6 +93,10 @@
   same('Einstellungen aus anderem Fenster', [cfg.piano, cfg.cat, cfg.mode].join(), 'yamaha-c5,int,hear');
   // Tutorial: Rückmeldung zur geratenen Antwort
   for (const [id, want] of [['g3','Richtig! '], ['k3','Nicht ganz, k3 ist 1 Halbton enger. '], ['r5','Nicht ganz, r5 ist 3 Halbtöne weiter. '], [undefined,'']]) { S.picked = id; same('geraten: ' + id, guessed(), want); }
+  // Mikrofonwahl: [Standard-Mikrofon, gewählt]. Bluetooth wird ersetzt, alles andere bleibt.
+  for (const [label, want] of [['Nothing Ear (a) (Bluetooth)','mac'], ['MacBook Pro-Mikrofon (Built-in)',''], ['Yeti (046d:0ab7)',''], ['','']])
+    same('Mikrofon: ' + label, pickMic([{kind:'audioinput', deviceId:'default', label:label && 'Standard – ' + label}, {kind:'audioinput', deviceId:'x', label}, {kind:'audiooutput', deviceId:'y', label:'MacBook Pro-Lautsprecher'},
+      {kind:'audioinput', deviceId:'mac', label:label && 'MacBook Pro-Mikrofon (Built-in)'}]), want);
   // Start: das Mikrofon scheitert, einmal an der Erlaubnis, einmal beim Verbinden mit dem Ton. Danach muss alles wieder frei sein.
   (async () => {
     let open = 0; const track = {stop() { open--; }}, stream = {getTracks:() => [track], getAudioTracks:() => [track]};

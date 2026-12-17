@@ -146,7 +146,7 @@ function setSession(type) { try { if (navigator.audioSession) navigator.audioSes
 async function audio() {
   if (!ctx) {
     if (!mic.stream) setSession('playback');   // iPhone: Ton auch bei Stummschalter
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    ctx = new (window.AudioContext || window.webkitAudioContext)({latencyHint:'playback'});      // grösserer Puffer, damit nichts knackst
     loading = patient(loadPiano());
     const amp = [0,1,.55,.32,.2,.1,.06,.03];      // Ersatzklang, falls kein Klavier lädt
     wave = ctx.createPeriodicWave(new Float32Array(amp.length), new Float32Array(amp));
@@ -248,10 +248,27 @@ async function micOn() {
   if (mic.stream) return;
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('insecure');
   setSession('play-and-record');
-  const me = run, s = await navigator.mediaDevices.getUserMedia({audio:MIC});
-  if (me !== run) return s.getTracks().forEach(t => t.stop());      // inzwischen überholt: gleich wieder schliessen
+  const me = run, media = navigator.mediaDevices, stop = s => s.getTracks().forEach(t => t.stop());
+  const open = id => media.getUserMedia({audio:id ? {...MIC, deviceId:{exact:id}} : MIC}), known = await betterMic();
+  let s = await (known ? open(known).catch(() => open()) : open());
+  const id = known ? '' : await betterMic(s.getAudioTracks()[0].label);      // beim ersten Mal verrät der Browser die Namen erst nach der Erlaubnis
+  if (id && me === run) {
+    const first = s; s = await open(id).catch(() => first);
+    if (s !== first) { stop(first); await new Promise(ok => setTimeout(ok, 1500)); }      // bis die Kopfhörer wieder gut klingen
+  }
+  if (me !== run) return stop(s);      // inzwischen überholt: gleich wieder schliessen
   useMic(s);
-  if (phones()) await useBuiltInMic();
+}
+/* Bluetooth-Kopfhörer klingen schlecht, solange ihr eigenes Mikrofon läuft. Am Computer darum das eingebaute nehmen. Ein USB-Mikrofon bleibt.
+   Auf iPhone und iPad entscheidet das System, weil ein Wechsel den Ton auf den Lautsprecher legen kann. */
+function pickMic(devices, label) {
+  const own = /built-?in|integriert|eingebaut|macbook|imac|array/i, usb = /usb|\([0-9a-f]{4}:[0-9a-f]{4}\)/i, mics = devices.filter(d => d.kind === 'audioinput');
+  label ||= (mics.find(d => d.deviceId === 'default') || mics[0])?.label;
+  return !label || own.test(label) || usb.test(label) ? '' : mics.find(d => own.test(d.label))?.deviceId || '';
+}
+async function betterMic(label) {
+  if (/iPhone|iPad|Android/.test(navigator.userAgent) || navigator.maxTouchPoints > 1) return '';
+  try { return pickMic(await navigator.mediaDevices.enumerateDevices(), label); } catch { return ''; }
 }
 const samples = rate => rate > 50000 ? 4096 : 2048;      // genug Zeit für die tiefsten Töne, auch bei 96 000 Hz
 function micWire() {
@@ -266,20 +283,6 @@ function micOff() {
   s?.getTracks().forEach(t => t.stop());
   mic.src?.disconnect(); mic.an?.disconnect(); mic.src = mic.an = null;
   setSession('playback');
-}
-/* Bluetooth-Kopfhörer klingen schlecht, solange ihr eigenes Mikrofon läuft. Am Computer darum das eingebaute nehmen.
-   Auf iPhone und iPad entscheidet das System, weil ein Wechsel den Ton auf den Lautsprecher legen kann. */
-async function useBuiltInMic() {
-  if (/iPhone|iPad|Android/.test(navigator.userAgent) || navigator.maxTouchPoints > 1) return;
-  try {
-    const own = /built-?in|integriert|eingebaut|macbook|imac/i, now = mic.stream.getAudioTracks()[0];
-    if (own.test(now.label)) return;
-    const d = (await navigator.mediaDevices.enumerateDevices()).find(d => d.kind === 'audioinput' && own.test(d.label));
-    if (!d) return;
-    const s = await navigator.mediaDevices.getUserMedia({audio:{...MIC, deviceId:{exact:d.deviceId}}});
-    if (mic.stream?.getAudioTracks()[0] !== now) return s.getTracks().forEach(t => t.stop());   // inzwischen verlassen
-    now.stop(); useMic(s);
-  } catch {}
 }
 /* Grundtonerkennung nach YIN. Liefert Hz oder null. */
 function detectPitch(x, rate) {
@@ -709,12 +712,8 @@ function welcome() {
 }
 /* Zurück zur Auswahl; das Mikrofon geht dabei aus */
 function leave() { if (S.phase === 'tour' && !cfg.voice) location.replace('#start'); if (mic.stream) micOff(); S.err = ''; reset(); }
-async function togglePhones() {
+function togglePhones() {
   cfg.phones = !cfg.phones; save(); loop(false); hush(); S.q.held = 0; S.q.hist = [];
-  if (cfg.phones && mic.stream) {
-    const me = run, old = mic.stream; await useBuiltInMic(); if (me !== run) return;
-    if (mic.stream !== old) { mic.src?.disconnect(); mic.src = null; micWire(); }
-  }
   replay(); render();
 }
 
