@@ -547,7 +547,7 @@ function wrong(q) {
   return d ? `✗ Falsch, ${S.picked} hat ${semi(Math.abs(d))} ${d > 0 ? 'mehr' : 'weniger'}` : '✗ Falsch';
 }
 function render() {
-  const ask = !cfg.voice && S.phase !== 'tour';                        // beim ersten Öffnen: zuerst die Stimmlage
+  const ask = !cfg.voice;                        // beim ersten Öffnen: zuerst die Fragen, dann das Tutorial
   $('welcome').hidden = !ask; document.querySelectorAll('#app > :not(#welcome)').forEach(e => e.classList.toggle('off', ask));
   if (ask) return welcome();
   const {phase, q} = S, mode = cfg.mode, home = phase === 'idle' || touring(), done = phase === 'done', learn = phase === 'learn', focused = document.activeElement?.dataset?.id;
@@ -612,7 +612,7 @@ function render() {
   if (focused) document.querySelector(`#task [data-id="${focused}"]`)?.focus({preventScroll:true});
 }
 /* Tutorial: vier Plakate zum Ausprobieren, dann ein Rundgang auf der echten Startseite. Kommt beim ersten Öffnen
-   (solange keine Stimmlage gewählt ist) und über die Einstellungen. [Titel, Text, Farbe, gezeigte Stelle] */
+   nach den Fragen und über die Einstellungen. [Titel, Text, Farbe, gezeigte Stelle] */
 const TOUR = [
   ['Hör zu', 'Zwei Töne bilden ein Intervall. Klingt es eng oder weit, hell oder dunkel? Rate, welches es ist.', 0],
   ['Zähl mit', 'Das ist eine grosse Terz (g3), also 4 Halbtöne. Jede Linie ist einer. Merk sie dir mit einem Lied:', 4],
@@ -638,7 +638,7 @@ function guessed() {
 }
 function tourButtons() {
   const last = S.tour === TOUR.length-1, end = () => $('guide').open ? $('guide').close() : leave();
-  return [...(last ? [] : [btn('Überspringen', end)]), btn(last && cfg.voice ? 'Fertig' : 'Weiter', last ? end : () => tour(S.tour+1), true)];
+  return [...(last ? [] : [btn('Überspringen', end)]), btn(last ? 'Fertig' : 'Weiter', last ? end : () => tour(S.tour+1), true)];
 }
 function drawTour() {
   const [big, text] = TOUR[S.tour], step = S.tour, {item} = S.q, shown = step === 1 || step === 2;
@@ -698,13 +698,13 @@ function welcome() {
   };
   const askLang = () => {
     step('H oder B?', 'Schreibweise', 'So schreibt die App Töne und Akkorde. Stimme, Klavier und Schreibweise kannst du später in den Einstellungen ändern.', langRows(save),
-      btn('Zurück', askPiano), btn('Fertig', () => { run++; cfg.voice = id; save(); if (ctx) hush(); $('voices').replaceChildren(); location.replace('#'); render(); }, true));
+      btn('Zurück', askPiano), btn('Weiter', () => { cfg.voice = id; save(); $('voices').replaceChildren(); scrollTo(0, 0); tour(0); }, true));
     $('voices').querySelector(':checked').focus({preventScroll:true});
   };
   askVoice();
 }
 /* Zurück zur Auswahl; das Mikrofon geht dabei aus */
-function leave() { if (S.phase === 'tour' && !cfg.voice) location.replace('#start'); if (mic.stream) micOff(); S.err = ''; reset(); }
+function leave() { if (mic.stream) micOff(); S.err = ''; reset(); }
 function togglePhones() {
   cfg.phones = !cfg.phones; save(); loop(false); hush(); S.q.held = 0; S.q.hist = [];
   replay(); render();
@@ -853,6 +853,4 @@ addEventListener('storage', e => {
   if (ctx) loading = patient(loadPiano());
   if (cfg.phones !== phones && S.phase === 'sing') leave();      // der Dauerklang passt nicht mehr
 });
-/* #start: Tutorial schon gesehen, aber noch keine Stimme gewählt (zum Beispiel zurück vom Datenschutz). Danach weg damit, sonst fehlt es beim Teilen der Adresse. */
-if (cfg.voice && location.hash) location.replace('#');
-if (cfg.voice || location.hash === '#start') render(); else tour(0);
+render();
